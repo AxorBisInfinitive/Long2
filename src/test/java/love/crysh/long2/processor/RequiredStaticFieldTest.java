@@ -13,17 +13,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
+class RequiredStaticFieldTest extends ProcessorTestSupport {
     private static final String CONTRACT = """
             interface Contract<T extends Contract<T>> {
-                @StaticFieldImplementsCheck Contract<?> ZERO = null;
+                @RequiredStaticField Contract<?> ZERO = null;
             }
             """;
     private static final String CONTRACT_WITH_EXEMPTION = """
             interface Mutable<T> {}
             interface Contract<T extends Contract<T>> {
-                @StaticFieldImplementsCheck(unlessAssignableTo = Mutable.class) Contract<?> ZERO = null;
-                @StaticFieldImplementsCheck int FORMAT = 0;
+                @RequiredStaticField(unlessImplementationAssignableTo = Mutable.class) Contract<?> ZERO = null;
+                @RequiredStaticField int FORMAT = 0;
             }
             """;
 
@@ -50,8 +50,8 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
 
     @Test
     void explicitVoidDisablesTheExemption() throws IOException {
-        Compilation result = compile(CONTRACT.replace("@StaticFieldImplementsCheck ",
-                "@StaticFieldImplementsCheck(unlessAssignableTo = void.class) ")
+        Compilation result = compile(CONTRACT.replace("@RequiredStaticField ",
+                "@RequiredStaticField(unlessImplementationAssignableTo = void.class) ")
                 + "class Impl implements Contract<Impl> {}");
         assertFalse(result.success(), result.messages());
         assertTrue(result.messages().contains("must declare: public static fixture.Impl ZERO"), result.messages());
@@ -62,11 +62,11 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
     void rejectsInvalidExemptionTargetsWithoutAnyImplementation(String target) throws IOException {
         Compilation result = compile("""
                 interface Contract {
-                    @StaticFieldImplementsCheck(unlessAssignableTo = %s) int VALUE = 0;
+                    @RequiredStaticField(unlessImplementationAssignableTo = %s) int VALUE = 0;
                 }
                 """.formatted(target));
         assertFalse(result.success(), result.messages());
-        assertTrue(result.messages().contains("unlessAssignableTo must name an interface or void.class: fixture.Contract#VALUE"),
+        assertTrue(result.messages().contains("unlessImplementationAssignableTo must name an interface or void.class: fixture.Contract#VALUE"),
                 result.messages());
     }
 
@@ -89,14 +89,14 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
     void rejectsInvalidExemptionFromDependencyJar() throws IOException {
         Compilation dependency = compile("""
                 interface Contract {
-                    @StaticFieldImplementsCheck(unlessAssignableTo = Object.class) int VALUE = 0;
+                    @RequiredStaticField(unlessImplementationAssignableTo = Object.class) int VALUE = 0;
                 }
                 """, false, null);
         assertTrue(dependency.success(), dependency.messages());
         Compilation result = compile("class Impl implements Contract { public static int VALUE; }",
                 true, createJar(dependency.output()));
         assertFalse(result.success(), result.messages());
-        assertTrue(result.messages().contains("unlessAssignableTo must name an interface or void.class: fixture.Contract#VALUE"),
+        assertTrue(result.messages().contains("unlessImplementationAssignableTo must name an interface or void.class: fixture.Contract#VALUE"),
                 result.messages());
     }
 
@@ -142,7 +142,7 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
     void checksOnlyAnnotatedFieldsAndSkipsAbstractClasses() throws IOException {
         assertCompiles("""
                 interface Contract {
-                    @StaticFieldImplementsCheck Contract ZERO = null;
+                    @RequiredStaticField Contract ZERO = null;
                     String NAME = "contract";
                 }
                 abstract class Base implements Contract {}
@@ -154,12 +154,12 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
     void replacesSelfTypesRecursively() throws IOException {
         assertCompiles("""
                 interface Contract {
-                    @StaticFieldImplementsCheck Contract[][] ARRAY = null;
-                    @StaticFieldImplementsCheck java.util.List<? extends Contract[]> UPPER = null;
-                    @StaticFieldImplementsCheck java.util.List<? super Contract> LOWER = null;
-                    @StaticFieldImplementsCheck java.util.Map<String, java.util.List<Contract>> NESTED = null;
-                    @StaticFieldImplementsCheck Holder<Contract>.Inner<Integer> INNER = null;
-                    @StaticFieldImplementsCheck int COUNT = 1;
+                    @RequiredStaticField Contract[][] ARRAY = null;
+                    @RequiredStaticField java.util.List<? extends Contract[]> UPPER = null;
+                    @RequiredStaticField java.util.List<? super Contract> LOWER = null;
+                    @RequiredStaticField java.util.Map<String, java.util.List<Contract>> NESTED = null;
+                    @RequiredStaticField Holder<Contract>.Inner<Integer> INNER = null;
+                    @RequiredStaticField int COUNT = 1;
                 }
                 class Holder<T> { class Inner<U> {} }
                 class Impl implements Contract {
@@ -185,7 +185,7 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
     void rejectsDifferentNestedTypes(String actualType) throws IOException {
         Compilation result = compile("""
                 interface Contract {
-                    @StaticFieldImplementsCheck java.util.List<? extends Contract[]> VALUES = null;
+                    @RequiredStaticField java.util.List<? extends Contract[]> VALUES = null;
                 }
                 class Impl implements Contract { public static %s VALUES; }
                 """.formatted(actualType));
@@ -213,7 +213,7 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
         assertCompiles("""
                 interface Contract {
                     %s
-                    @StaticFieldImplementsCheck Format FORMAT = null;
+                    @RequiredStaticField Format FORMAT = null;
                 }
                 class Impl implements Contract {
                     public static final Format FORMAT = null;
@@ -226,7 +226,7 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
         Compilation result = compile("""
                 interface Contract {
                     record Format(int precision) {}
-                    @StaticFieldImplementsCheck Format FORMAT = null;
+                    @RequiredStaticField Format FORMAT = null;
                 }
                 class Impl implements Contract {}
                 """);
@@ -240,7 +240,7 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
         assertCompiles("""
                 interface Contract {
                     class Holder<T> {}
-                    @StaticFieldImplementsCheck Holder<Contract> VALUE = null;
+                    @RequiredStaticField Holder<Contract> VALUE = null;
                 }
                 class Impl implements Contract {
                     public static final Holder<Impl> VALUE = null;
@@ -249,7 +249,7 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
         Compilation result = compile("""
                 interface Contract {
                     class Holder<T> {}
-                    @StaticFieldImplementsCheck Holder<Contract> VALUE = null;
+                    @RequiredStaticField Holder<Contract> VALUE = null;
                 }
                 class Impl implements Contract {
                     public static final Holder<Contract> VALUE = null;
@@ -261,9 +261,9 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "class Invalid { @StaticFieldImplementsCheck public static Invalid ZERO; }",
-            "enum Invalid { @StaticFieldImplementsCheck ZERO }",
-            "@interface Invalid { @StaticFieldImplementsCheck String NAME = \"invalid\"; }"
+            "class Invalid { @RequiredStaticField public static Invalid ZERO; }",
+            "enum Invalid { @RequiredStaticField ZERO }",
+            "@interface Invalid { @RequiredStaticField String NAME = \"invalid\"; }"
     })
     void rejectsInvalidAnnotationOwnersWithoutImplementations(String source) throws IOException {
         Compilation result = compile(source);
@@ -288,7 +288,7 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
     @Test
     void rejectsInvalidContractFromDependencyJar() throws IOException {
         Compilation dependency = compile("""
-                class Invalid { @StaticFieldImplementsCheck public static Invalid ZERO; }
+                class Invalid { @RequiredStaticField public static Invalid ZERO; }
                 """, false, null);
         assertTrue(dependency.success(), dependency.messages());
         Compilation result = compile("class Impl extends Invalid {}", true, createJar(dependency.output()));
@@ -300,12 +300,13 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
     @Test
     void preservesMethodContractsWithGenericTypeParameters() throws IOException {
         assertCompiles("""
-                @StaticMethodImplementsCheck
+
                 interface Contract {
+                    @RequiredStaticMethod
                     static <T extends Comparable<T>> java.util.List<? extends Contract> build(T[] values) {
                         return null;
                     }
-                    @HaveToImplements String toString();
+                    @RequireExplicitOverride String toString();
                 }
                 class Impl implements Contract {
                     public static <U extends Comparable<U>> java.util.List<? extends Impl> build(U[] values) {
@@ -324,8 +325,9 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
     })
     void preservesStaticMethodMismatchChecks(String actualMethod) throws IOException {
         Compilation result = compile("""
-                @StaticMethodImplementsCheck
+
                 interface Contract {
+                    @RequiredStaticMethod
                     static <T extends Comparable<T>> Contract build(T[] values) { return null; }
                 }
                 class Impl implements Contract { %s }
@@ -337,7 +339,7 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
     @Test
     void preservesExplicitInstanceMethodChecks() throws IOException {
         Compilation result = compile("""
-                interface Contract { @HaveToImplements String toString(); }
+                interface Contract { @RequireExplicitOverride String toString(); }
                 class Impl implements Contract {}
                 """);
         assertFalse(result.success(), result.messages());

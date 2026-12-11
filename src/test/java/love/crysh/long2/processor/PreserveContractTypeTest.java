@@ -12,11 +12,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class KeepContractTypeTest extends ProcessorTestSupport {
+class PreserveContractTypeTest extends ProcessorTestSupport {
     private static final String CONTRACT = """
-            @StaticMethodImplementsCheck
+
             interface Contract<T extends Contract<T>> {
-                static Contract<?> of(@KeepContractType Contract<?> value) { return null; }
+                @RequiredStaticMethod
+                static Contract<?> of(@PreserveContractType Contract<?> value) { return null; }
             }
             """;
 
@@ -51,9 +52,10 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     @Test
     void scopesPreservationToOneParameter() throws IOException {
         assertCompiles("""
-                @StaticMethodImplementsCheck
+
                 interface Contract {
-                    static Contract merge(@KeepContractType Contract source, Contract target) { return null; }
+                    @RequiredStaticMethod
+                    static Contract merge(@PreserveContractType Contract source, Contract target) { return null; }
                 }
                 class Impl implements Contract {
                     public static Impl merge(Contract source, Impl target) { return null; }
@@ -64,9 +66,10 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     @Test
     void rejectsPreservationLeakingToOtherParameters() throws IOException {
         Compilation result = compile("""
-                @StaticMethodImplementsCheck
+
                 interface Contract {
-                    static Contract merge(@KeepContractType Contract source, Contract target) { return null; }
+                    @RequiredStaticMethod
+                    static Contract merge(@PreserveContractType Contract source, Contract target) { return null; }
                 }
                 class Impl implements Contract {
                     public static Impl merge(Contract source, Contract target) { return null; }
@@ -86,9 +89,10 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     void preservesNestedTypes(String type) throws IOException {
         assertCompiles("""
                 class Holder<T> { class Inner<U> {} }
-                @StaticMethodImplementsCheck
+
                 interface Contract<T extends Contract<T>> {
-                    static Contract<?> of(@KeepContractType %s value) { return null; }
+                    @RequiredStaticMethod
+                    static Contract<?> of(@PreserveContractType %s value) { return null; }
                 }
                 class Impl implements Contract<Impl> {
                     public static Impl of(%s value) { return null; }
@@ -107,9 +111,10 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     })
     void rejectsNestedTypeMismatchAndDisplaysPreservedTypes(String actualType) throws IOException {
         Compilation result = compile("""
-                @StaticMethodImplementsCheck
+
                 interface Contract<T extends Contract<T>> {
-                    static Contract<?> of(@KeepContractType java.util.List<? extends Contract<?>[]> value) {
+                    @RequiredStaticMethod
+                    static Contract<?> of(@PreserveContractType java.util.List<? extends Contract<?>[]> value) {
                         return null;
                     }
                 }
@@ -125,9 +130,10 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     void preservesEnclosingTypeIdentity() throws IOException {
         Compilation result = compile("""
                 class Holder<T> { class Inner<U> {} }
-                @StaticMethodImplementsCheck
+
                 interface Contract<T extends Contract<T>> {
-                    static Contract<?> of(@KeepContractType Holder<Contract<?>>.Inner<String> value) {
+                    @RequiredStaticMethod
+                    static Contract<?> of(@PreserveContractType Holder<Contract<?>>.Inner<String> value) {
                         return null;
                     }
                 }
@@ -142,9 +148,10 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     @Test
     void preservesVarargsAndReturnTypeSubstitutionRecursively() throws IOException {
         assertCompiles("""
-                @StaticMethodImplementsCheck
+
                 interface Contract {
-                    static java.util.List<? extends Contract[]> of(@KeepContractType Contract... values) {
+                    @RequiredStaticMethod
+                    static java.util.List<? extends Contract[]> of(@PreserveContractType Contract... values) {
                         return null;
                     }
                 }
@@ -157,9 +164,10 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     @Test
     void rejectsArrayInPlaceOfVarargs() throws IOException {
         Compilation result = compile("""
-                @StaticMethodImplementsCheck
+
                 interface Contract {
-                    static Contract of(@KeepContractType Contract... values) { return null; }
+                    @RequiredStaticMethod
+                    static Contract of(@PreserveContractType Contract... values) { return null; }
                 }
                 class Impl implements Contract {
                     public static Impl of(Contract[] values) { return null; }
@@ -171,10 +179,11 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     @Test
     void matchesRenamedMethodTypeParametersByPosition() throws IOException {
         assertCompiles("""
-                @StaticMethodImplementsCheck
+
                 interface Contract {
+                    @RequiredStaticMethod
                     static <T extends Comparable<T>> Contract of(
-                            @KeepContractType java.util.Map<Contract, T> source, T key) { return null; }
+                            @PreserveContractType java.util.Map<Contract, T> source, T key) { return null; }
                 }
                 class Impl implements Contract {
                     public static <U extends Comparable<U>> Impl of(java.util.Map<Contract, U> source, U key) {
@@ -187,18 +196,20 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     @Test
     void substitutesGenericBoundsIndependentlyOfParameterMode() throws IOException {
         assertCompiles("""
-                @StaticMethodImplementsCheck
+
                 interface Contract {
-                    static <T extends Contract> Contract of(@KeepContractType T value) { return null; }
+                    @RequiredStaticMethod
+                    static <T extends Contract> Contract of(@PreserveContractType T value) { return null; }
                 }
                 class Impl implements Contract {
                     public static <U extends Impl> Impl of(U value) { return null; }
                 }
                 """);
         Compilation invalid = compile("""
-                @StaticMethodImplementsCheck
+
                 interface Contract {
-                    static <T extends Contract> Contract of(@KeepContractType T value) { return null; }
+                    @RequiredStaticMethod
+                    static <T extends Contract> Contract of(@PreserveContractType T value) { return null; }
                 }
                 class Impl implements Contract {
                     public static <U extends Contract> Impl of(U value) { return null; }
@@ -210,8 +221,9 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     @Test
     void keepsUnannotatedParameterSubstitution() throws IOException {
         assertCompiles("""
-                @StaticMethodImplementsCheck
+
                 interface Contract {
+                    @RequiredStaticMethod
                     static Contract copy(Contract value) { return null; }
                 }
                 class Impl implements Contract {
@@ -222,14 +234,14 @@ class KeepContractTypeTest extends ProcessorTestSupport {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "interface Invalid { static void method(@KeepContractType Object value) {} }",
-            "@StaticMethodImplementsCheck interface Invalid { void method(@KeepContractType Object value); }",
-            "@StaticMethodImplementsCheck interface Invalid { default void method(@KeepContractType Object value) {} }",
-            "@StaticMethodImplementsCheck interface Invalid { private static void method(@KeepContractType Object value) {} }",
-            "@StaticMethodImplementsCheck interface Invalid { private void method(@KeepContractType Object value) {} }",
-            "class Invalid { public static void method(@KeepContractType Object value) {} }",
-            "class Invalid { public void method(@KeepContractType Object value) {} }",
-            "class Invalid { Invalid(@KeepContractType Object value) {} }"
+            "interface Invalid { static void method(@PreserveContractType Object value) {} }",
+            " interface Invalid { void method(@PreserveContractType Object value); }",
+            " interface Invalid { default void method(@PreserveContractType Object value) {} }",
+            " interface Invalid { private static void method(@PreserveContractType Object value) {} }",
+            " interface Invalid { private void method(@PreserveContractType Object value) {} }",
+            "class Invalid { public static void method(@PreserveContractType Object value) {} }",
+            "class Invalid { public void method(@PreserveContractType Object value) {} }",
+            "class Invalid { Invalid(@PreserveContractType Object value) {} }"
     })
     void rejectsInvalidDeclarationsWithoutImplementations(String source) throws IOException {
         Compilation result = compile(source);
@@ -242,7 +254,7 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     void rejectsAnnotationOnImplementationParameter() throws IOException {
         Compilation result = compile(CONTRACT + """
                 class Impl implements Contract<Impl> {
-                    public static Impl of(@KeepContractType Contract<?> value) { return null; }
+                    public static Impl of(@PreserveContractType Contract<?> value) { return null; }
                 }
                 """);
         assertInvalidParameter(result);
@@ -273,7 +285,7 @@ class KeepContractTypeTest extends ProcessorTestSupport {
     @Test
     void reportsInvalidDependencyParameterOnlyOnce() throws IOException {
         Compilation dependency = compile("""
-                class Invalid { public static void method(@KeepContractType Object value) {} }
+                class Invalid { public static void method(@PreserveContractType Object value) {} }
                 """, false, null);
         assertTrue(dependency.success(), dependency.messages());
         Compilation result = compile("class First extends Invalid {} class Second extends Invalid {}",

@@ -1,13 +1,12 @@
 package love.crysh.long2;
 
-import love.crysh.long2.util.annotations.StaticMethodImplementsCheck;
+import love.crysh.long2.util.annotations.RequiredStaticMethod;
 
 /**
  * 定宽有符号整数的静态数学函数契约。
- * 注解处理器将签名中的 IntMath 替换为具体实现类型。
+ * 标记的静态方法由注解处理器检查，签名中的 IntMath 替换为具体实现类型。
  * 方法体是声明占位，调用者应使用具体类型的静态方法。
  */
-@StaticMethodImplementsCheck
 public interface IntMath {
 
     /**
@@ -16,6 +15,7 @@ public interface IntMath {
      *
      * @throws NullPointerException 参数为 null
      */
+    @RequiredStaticMethod
     public static IntMath abs(IntMath value) {
         return null;
     }
@@ -25,6 +25,7 @@ public interface IntMath {
      *
      * @throws NullPointerException 任一参数为 null
      */
+    @RequiredStaticMethod
     public static IntMath max(IntMath a, IntMath b) {
         return null;
     }
@@ -34,6 +35,7 @@ public interface IntMath {
      *
      * @throws NullPointerException 任一参数为 null
      */
+    @RequiredStaticMethod
     public static IntMath min(IntMath a, IntMath b) {
         return null;
     }
@@ -45,6 +47,7 @@ public interface IntMath {
      *
      * @throws NullPointerException 参数为 null
      */
+    @RequiredStaticMethod
     public static IntMath ofFloor(Binary<?> value) {
         return null;
     }
@@ -53,6 +56,7 @@ public interface IntMath {
      * 将有限 double 向负无穷取整，越界时钳制到当前位宽的对应极值。
      * NaN 和正负零转为零，正负无穷分别转为最大值和最小值。
      */
+    @RequiredStaticMethod
     public static IntMath ofFloor(double value) {
         return null;
     }

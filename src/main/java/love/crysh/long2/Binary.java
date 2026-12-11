@@ -1,9 +1,9 @@
 package love.crysh.long2;
 
-import love.crysh.long2.util.annotations.HaveToImplements;
-import love.crysh.long2.util.annotations.KeepContractType;
-import love.crysh.long2.util.annotations.StaticFieldImplementsCheck;
-import love.crysh.long2.util.annotations.StaticMethodImplementsCheck;
+import love.crysh.long2.util.annotations.PreserveContractType;
+import love.crysh.long2.util.annotations.RequireExplicitOverride;
+import love.crysh.long2.util.annotations.RequiredStaticField;
+import love.crysh.long2.util.annotations.RequiredStaticMethod;
 
 /**
  * 采用 IEEE 754 二进制浮点数值规则的浮点数，每个实现类型具有固定精度和指数范围。
@@ -27,14 +27,15 @@ import love.crysh.long2.util.annotations.StaticMethodImplementsCheck;
  * <p>本接口的静态成员是声明占位，调用者应使用具体类的对应成员。具体实现类
  * 须直接声明 {@code FORMAT} 和静态工厂；九个数值常量仅对不可变实现必需，
  * 可变实现不应发布共享的可变常量。常量应非空且为 {@code public static final}；
- * 处理器默认把静态签名中的本接口类型替换为实现类类型，标有 {@link KeepContractType}
+ * 只有标有 {@link RequiredStaticField}、{@link RequiredStaticMethod} 或
+ * {@link RequireExplicitOverride} 的成员构成 AP 契约，未标记的成员不要求实现类声明对应成员。
+ * 处理器默认把静态签名中的本接口类型替换为实现类类型，标有 {@link PreserveContractType}
  * 的参数保留完整声明类型。
  * 处理器检查成员的声明和类型，不检查字段值、final 修饰符或方法行为。
  * 以下静态成员的数值、结果和异常规则均针对实现类的对应成员。
  *
  * @param <T> 实现类型自身，同类型数值运算的参数和结果使用该类型
  */
-@StaticMethodImplementsCheck
 public interface Binary<T extends Binary<T>> extends Comparable<T> {
 
     /**
@@ -75,56 +76,59 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
     }
 
     /** 当前实现类型的固定格式，所有实例的 {@link #format()} 必须与其相等。 */
-    @StaticFieldImplementsCheck
+    @RequiredStaticField
     Format FORMAT = null;
 
     /** 正零，符号位为零。 */
-    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
+    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
     Binary<?> ZERO = null;
 
     /** 负零，符号位为一。 */
-    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
+    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
     Binary<?> NEGATIVE_ZERO = null;
 
     /** 精确表示数值一的常量。 */
-    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
+    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
     Binary<?> ONE = null;
 
     /** 最小非零正数，数值为 {@code 2^(emin-p+1)}，不表示最负有限数。 */
-    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
+    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
     Binary<?> MIN_VALUE = null;
 
     /** 最小正常正数，数值为 {@code 2^emin}。 */
-    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
+    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
     Binary<?> MIN_NORMAL = null;
 
     /** 最大有限正数，数值为 {@code (2-2^(1-p)) * 2^emax}，取负后为最负有限数。 */
-    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
+    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
     Binary<?> MAX_VALUE = null;
 
     /** 正无穷，符号位为零。 */
-    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
+    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
     Binary<?> POSITIVE_INFINITY = null;
 
     /** 负无穷，符号位为一。 */
-    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
+    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
     Binary<?> NEGATIVE_INFINITY = null;
 
     /** 正的 quiet NaN 常量，不规定 payload。 */
-    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
+    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
     Binary<?> NaN = null;
 
     /** 从精确的有符号 long 数值直接舍入到目标格式，整数零转换为正零。 */
+    @RequiredStaticMethod
     static Binary<?> of(long value) {
         return null;
     }
 
     /** 从 float 的精确源数值直接舍入到目标格式，保留零和无穷的符号，NaN 转为目标格式的 NaN。 */
+    @RequiredStaticMethod
     static Binary<?> of(float value) {
         return null;
     }
 
     /** 从 double 的精确源数值直接舍入到目标格式，保留零和无穷的符号，NaN 转为目标格式的 NaN。 */
+    @RequiredStaticMethod
     static Binary<?> of(double value) {
         return null;
     }
@@ -139,6 +143,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
      * @throws NullPointerException 文本为 null
      * @throws NumberFormatException 文本为空或不符合上述语法
      */
+    @RequiredStaticMethod
     static Binary<?> of(String value) {
         return null;
     }
@@ -152,6 +157,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
      * @throws NullPointerException 数组为 null
      * @throws IllegalArgumentException 数组长度不符合当前实现的编码要求
      */
+    @RequiredStaticMethod
     static Binary<?> of(byte[] bytes) {
         return null;
     }
@@ -163,6 +169,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
      * 校验不执行数值转换，时间复杂度为 O(n)，额外空间为 O(1)，n 为文本长度。
      * 本静态方法是实现类的声明契约，调用者应使用具体实现类的对应方法。
      */
+    @RequiredStaticMethod
     static boolean isValid(String value) {
         return false;
     }
@@ -171,6 +178,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
      * 从完整的有符号整数数值直接舍入到目标格式，整数零转换为正零。
      * 不得先通过 {@link Int#toDouble()} 转换，以免丢失源值精度或范围。
      */
+    @RequiredStaticMethod
     static Binary<?> of(Int<?> value) {
         return null;
     }
@@ -180,7 +188,8 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
      * 有限值通过符号、{@link #scaleExponent()} 和 {@link #getSignificandLong(int)} 无损读取。
      * 保留零和无穷的符号，NaN 转为目标格式的 NaN，不保证保留其编码信息。
      */
-    static Binary<?> of(@KeepContractType Binary<?> value) {
+    @RequiredStaticMethod
+    static Binary<?> of(@PreserveContractType Binary<?> value) {
         return null;
     }
 
@@ -261,11 +270,11 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
      * 仅对同一实现类型判断相等，普通值按数值相等，正负零不相等，所有 NaN 彼此相等。
      * null 和其他类型均返回 false，与 {@link #compareNumerically(Binary)} 的数值相等规则不同。
      */
-    @HaveToImplements
+    @RequireExplicitOverride
     boolean equals(Object obj);
 
     /** 与 equals 相等的值须返回相同的 hash，所有 NaN 忽略符号及 payload 差异，具体公式由实现类型决定。 */
-    @HaveToImplements
+    @RequireExplicitOverride
     int hashCode();
 
     /**
@@ -276,7 +285,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
      * 无穷返回 "Infinity" 或 "-Infinity"，所有 NaN 返回 "NaN"，不保留 NaN 编码信息。
      * 普通表示可能因指数范围很大而包含大量补零。
      */
-    @HaveToImplements
+    @RequireExplicitOverride
     @Override
     String toString();
 

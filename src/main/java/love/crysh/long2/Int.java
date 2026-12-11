@@ -1,10 +1,10 @@
 
 package love.crysh.long2;
 
-import love.crysh.long2.util.annotations.HaveToImplements;
-import love.crysh.long2.util.annotations.KeepContractType;
-import love.crysh.long2.util.annotations.StaticFieldImplementsCheck;
-import love.crysh.long2.util.annotations.StaticMethodImplementsCheck;
+import love.crysh.long2.util.annotations.PreserveContractType;
+import love.crysh.long2.util.annotations.RequireExplicitOverride;
+import love.crysh.long2.util.annotations.RequiredStaticField;
+import love.crysh.long2.util.annotations.RequiredStaticMethod;
 
 /**
  * 不可变的有符号定宽整数，采用补码表示。
@@ -27,13 +27,14 @@ import love.crysh.long2.util.annotations.StaticMethodImplementsCheck;
  * <p>本接口的静态成员用于描述实现类必须直接声明的对应成员。
  * 字段初始化值与静态方法体是契约占位，调用者应使用具体实现类的静态成员。
  * 实现类应提供非空的 {@code public static final} 常量字段及对应的 {@code public static} 方法，
- * 声明类型中的本接口类型替换为实现类类型，标有 {@link KeepContractType} 的参数保留完整声明类型。
+ * 只有标有 {@link RequiredStaticField}、{@link RequiredStaticMethod} 或
+ * {@link RequireExplicitOverride} 的成员构成 AP 契约，未标记的成员不要求实现类声明对应成员。
+ * 声明类型中的本接口类型替换为实现类类型，标有 {@link PreserveContractType} 的参数保留完整声明类型。
  * AP 检查对应成员的声明和类型，不检查字段值、{@code final} 修饰符或方法的行为。
  * 以下静态成员的数值、结果及异常约定均针对实现类的对应成员。
  *
  * @param <T> 实现类型自身，实例运算的整数参数和结果使用该类型
  */
-@StaticMethodImplementsCheck
 public interface Int<T extends Int<T>> extends Comparable<T> {
 
     /**
@@ -51,26 +52,27 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
     }
 
     /** 当前实现类型的固定格式，所有实例的 {@link #format()} 必须与其相等。 */
-    @StaticFieldImplementsCheck
+    @RequiredStaticField
     public static final Format FORMAT = null;
 
     /** 当前实现位宽下的最大值，数值为 {@code 2^(W-1)-1}。 */
-    @StaticFieldImplementsCheck
+    @RequiredStaticField
     public static final Int<?> MAX_VALUE = null;
 
     /** 当前实现位宽下的最小值，数值为 {@code -2^(W-1)}。 */
-    @StaticFieldImplementsCheck
+    @RequiredStaticField
     public static final Int<?> MIN_VALUE = null;
 
     /** 当前实现类型中数值为零的常量。 */
-    @StaticFieldImplementsCheck
+    @RequiredStaticField
     public static final Int<?> ZERO = null;
 
     /** 当前实现类型中数值为一的常量。 */
-    @StaticFieldImplementsCheck
+    @RequiredStaticField
     public static final Int<?> ONE = null;
 
     /** 将有符号 long 的数值扩展到当前位宽，高于最低 long 分组的位进行符号扩展。 */
+    @RequiredStaticMethod
     public static Int<?> of(long last) {
         return null;
     }
@@ -82,6 +84,7 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
      * @throws NullPointerException 数组为 {@code null}
      * @throws IllegalArgumentException 数组长度不等于 N
      */
+    @RequiredStaticMethod
     public static Int<?> of(long[] longs) {
         return null;
     }
@@ -94,6 +97,7 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
      * @throws NullPointerException 数组为 null
      * @throws IllegalArgumentException 数组长度不等于 W/8
      */
+    @RequiredStaticMethod
     public static Int<?> of(byte[] bytes) {
         return null;
     }
@@ -109,6 +113,7 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
      * 将有限 float 向零截断为整数，结果超出数值范围时钳制到对应极值。
      * {@code NaN} 转为零，正负无穷分别转为最大值和最小值，正零和负零均转为零。
      */
+    @RequiredStaticMethod
     public static Int<?> of(float value) {
         return null;
     }
@@ -117,6 +122,7 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
      * 将有限 double 向零截断为整数，结果超出数值范围时钳制到对应极值。
      * {@code NaN} 转为零，正负无穷分别转为最大值和最小值，正零和负零均转为零。
      */
+    @RequiredStaticMethod
     public static Int<?> of(double value) {
         return null;
     }
@@ -128,7 +134,8 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
      *
      * @throws NullPointerException 参数为 null
      */
-    public static Int<?> of(@KeepContractType Int<?> value) {
+    @RequiredStaticMethod
+    public static Int<?> of(@PreserveContractType Int<?> value) {
         return null;
     }
 
@@ -139,6 +146,7 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
      *
      * @throws NullPointerException 参数为 null
      */
+    @RequiredStaticMethod
     public static Int<?> of(Binary<?> value) {
         return null;
     }
@@ -168,7 +176,7 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
      * 返回有符号数值的 ASCII 十进制字符串。
      * 负数以 {@code -} 开头，非负数不带正号；不保留多余前导零，零表示为 {@code "0"}。
      */
-    @HaveToImplements
+    @RequireExplicitOverride
     public String toString();
 
     /**
@@ -178,6 +186,7 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
      *
      * @throws NumberFormatException 输入为 {@code null} 或不符合上述格式
      */
+    @RequiredStaticMethod
     public static Int<?> parseInt(String value) {
         return null;
     }
@@ -188,6 +197,7 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
      * 不检查数值范围，合法的超长整数同样返回 true，与解析时保留低 W 位的规则一致。
      * 不执行数值转换，时间复杂度为 O(n)，额外空间为 O(1)，n 为文本长度。
      */
+    @RequiredStaticMethod
     public static boolean isValid(String value) {
         return false;
     }
@@ -206,6 +216,7 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
      * @throws NullPointerException 输入为 {@code null}
      * @throws NumberFormatException 输入不符合上述格式
      */
+    @RequiredStaticMethod
     public static Int<?> parseHexInt(String value) {
         return null;
     }
@@ -216,16 +227,17 @@ public interface Int<T extends Int<T>> extends Comparable<T> {
      * 允许前导零和超长文本，全部数字都须合法，包括解析时截断丢弃的高位。
      * 不执行数值转换，时间复杂度为 O(n)，额外空间为 O(1)，n 为文本长度。
      */
+    @RequiredStaticMethod
     public static boolean isHexValid(String value) {
         return false;
     }
 
     /** 仅当参数属于同一实现类型且数值相等时返回 true，{@code null} 和其他类型均返回 false。 */
-    @HaveToImplements
+    @RequireExplicitOverride
     public boolean equals(Object obj);
 
     /** 相等值必须返回相同的 hash，具体计算方式由实现类型决定。 */
-    @HaveToImplements
+    @RequireExplicitOverride
     public int hashCode();
 
     /** 对包括符号位在内的完整 W 位执行按位与。 */

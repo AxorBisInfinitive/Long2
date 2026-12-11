@@ -15,7 +15,6 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
-import javax.lang.model.element.Name;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.TypeParameterElement;
 import javax.lang.model.type.ArrayType;
@@ -30,16 +29,20 @@ import javax.lang.model.util.Types;
 import javax.tools.Diagnostic;
 
 @SupportedAnnotationTypes("*")
-public final class StaticMethodImplementsCheckProcessor
+public final class ImplementationMemberContractProcessor
         extends AbstractProcessor {
 
-    private static final String ANNOTATION_NAME = "love.crysh.long2.util.annotations.StaticMethodImplementsCheck";
+    private static final String REQUIRED_STATIC_METHOD_ANNOTATION_NAME =
+            "love.crysh.long2.util.annotations.RequiredStaticMethod";
 
-    private static final String HAVE_TO_IMPLEMENTS_ANNOTATION_NAME = "love.crysh.long2.util.annotations.HaveToImplements";
+    private static final String REQUIRE_EXPLICIT_OVERRIDE_ANNOTATION_NAME =
+            "love.crysh.long2.util.annotations.RequireExplicitOverride";
 
-    private static final String STATIC_FIELD_ANNOTATION_NAME = "love.crysh.long2.util.annotations.StaticFieldImplementsCheck";
+    private static final String REQUIRED_STATIC_FIELD_ANNOTATION_NAME =
+            "love.crysh.long2.util.annotations.RequiredStaticField";
 
-    private static final String KEEP_CONTRACT_TYPE_ANNOTATION_NAME = "love.crysh.long2.util.annotations.KeepContractType";
+    private static final String PRESERVE_CONTRACT_TYPE_ANNOTATION_NAME =
+            "love.crysh.long2.util.annotations.PreserveContractType";
 
     private enum SelfTypeMode {
         SUBSTITUTE,
@@ -54,12 +57,14 @@ public final class StaticMethodImplementsCheckProcessor
 
     private Types types;
     private Elements elements;
+    private ContractHierarchy contractHierarchy;
 
     @Override
     public synchronized void init(ProcessingEnvironment environment) {
         super.init(environment);
         types = environment.getTypeUtils();
         elements = environment.getElementUtils();
+        contractHierarchy = new ContractHierarchy(types);
     }
 
     @Override
@@ -88,14 +93,10 @@ public final class StaticMethodImplementsCheckProcessor
             return;
         }
 
-        if (hasContractAnnotation(type)
-                && type.getKind() != ElementKind.INTERFACE) {
-            reportInvalidContractType(type);
-        }
-
         validateAnnotatedInstanceMethods(type);
+        validateAnnotatedRequiredStaticMethods(type);
         validateAnnotatedFields(type);
-        validateKeepContractTypeParameters(type);
+        validatePreserveContractTypeParameters(type);
 
         if (isConcreteType(type)) {
             String name = type.getQualifiedName().toString();
@@ -121,53 +122,19 @@ public final class StaticMethodImplementsCheckProcessor
     }
 
     private void validate(TypeElement implementation) {
-        Set<String> visitedTypes = new HashSet<>();
-        collectContracts(
-                implementation.asType(),
-                implementation,
-                visitedTypes);
-    }
-
-    private void collectContracts(
-            TypeMirror current,
-            TypeElement implementation,
-            Set<String> visitedTypes) {
-
-        for (TypeMirror parentType : types.directSupertypes(current)) {
-            if (!(parentType instanceof DeclaredType declared)) {
-                continue;
-            }
-
-            if (!(declared.asElement() instanceof TypeElement parent)) {
-                continue;
-            }
-
-            // Include type arguments in the key so distinct declared
-            // supertype uses are not accidentally conflated.
-            if (!visitedTypes.add(parentType.toString())) {
-                continue;
-            }
-
-            validateKeepContractTypeParameters(parent);
-            if (hasContractAnnotation(parent)) {
-                if (parent.getKind() == ElementKind.INTERFACE) {
-                    checkContract(parent, implementation);
-                } else {
-                    // Also catches an invalid annotated supertype loaded
-                    // from a dependency rather than from this compilation.
-                    reportInvalidContractType(parent);
-                }
-            }
-
-            checkHaveToImplementsContracts(parent, implementation);
-            checkStaticFieldContracts(parent, implementation);
-            collectContracts(parentType, implementation, visitedTypes);
+        for (ContractHierarchy.Supertype supertype : contractHierarchy.of(implementation.asType())) {
+            TypeElement contract = supertype.element();
+            validatePreserveContractTypeParameters(contract);
+            validateAnnotatedRequiredStaticMethods(contract);
+            checkRequiredStaticMethodContracts(contract, implementation);
+            checkRequireExplicitOverrideContracts(contract, implementation);
+            checkStaticFieldContracts(contract, implementation);
         }
     }
 
     private void validateAnnotatedFields(TypeElement owner) {
         for (Element field : owner.getEnclosedElements()) {
-            AnnotationMirror annotation = findAnnotation(field, STATIC_FIELD_ANNOTATION_NAME);
+            AnnotationMirror annotation = findAnnotation(field, REQUIRED_STATIC_FIELD_ANNOTATION_NAME);
             if (annotation != null && isValidFieldContract(field)) {
                 staticFieldExemption(field, annotation);
             }
@@ -190,7 +157,7 @@ public final class StaticMethodImplementsCheckProcessor
         if (reportedInvalidFieldContracts.add(key)) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "@" + STATIC_FIELD_ANNOTATION_NAME
+                    "@" + REQUIRED_STATIC_FIELD_ANNOTATION_NAME
                             + " may only annotate public static fields declared in interfaces: "
                             + key,
                     field);
@@ -200,7 +167,7 @@ public final class StaticMethodImplementsCheckProcessor
 
     private TypeMirror staticFieldExemption(Element field, AnnotationMirror annotation) {
         for (var entry : annotation.getElementValues().entrySet()) {
-            if (!entry.getKey().getSimpleName().contentEquals("unlessAssignableTo")) {
+            if (!entry.getKey().getSimpleName().contentEquals("unlessImplementationAssignableTo")) {
                 continue;
             }
 
@@ -219,8 +186,8 @@ public final class StaticMethodImplementsCheckProcessor
             if (reportedInvalidFieldContracts.add(key)) {
                 processingEnv.getMessager().printMessage(
                         Diagnostic.Kind.ERROR,
-                        "@" + STATIC_FIELD_ANNOTATION_NAME
-                                + " unlessAssignableTo must name an interface or void.class: " + key,
+                        "@" + REQUIRED_STATIC_FIELD_ANNOTATION_NAME
+                                + " unlessImplementationAssignableTo must name an interface or void.class: " + key,
                         field);
             }
             break;
@@ -233,7 +200,7 @@ public final class StaticMethodImplementsCheckProcessor
             TypeElement implementation) {
 
         for (Element required : contract.getEnclosedElements()) {
-            AnnotationMirror annotation = findAnnotation(required, STATIC_FIELD_ANNOTATION_NAME);
+            AnnotationMirror annotation = findAnnotation(required, REQUIRED_STATIC_FIELD_ANNOTATION_NAME);
             if (annotation == null || !isValidFieldContract(required)) {
                 continue;
             }
@@ -278,23 +245,24 @@ public final class StaticMethodImplementsCheckProcessor
         return false;
     }
 
-    private void validateKeepContractTypeParameters(TypeElement owner) {
+    private void validatePreserveContractTypeParameters(TypeElement owner) {
         for (Element element : owner.getEnclosedElements()) {
             if (!(element instanceof ExecutableElement method)) {
                 continue;
             }
 
             for (Element parameter : method.getParameters()) {
-                if (!hasAnnotation(parameter, KEEP_CONTRACT_TYPE_ANNOTATION_NAME)) {
+                if (!hasAnnotation(parameter, PRESERVE_CONTRACT_TYPE_ANNOTATION_NAME)) {
                     continue;
                 }
 
                 Set<Modifier> modifiers = method.getModifiers();
                 if (owner.getKind() == ElementKind.INTERFACE
-                        && hasContractAnnotation(owner)
                         && method.getKind() == ElementKind.METHOD
+                        && hasAnnotation(method, REQUIRED_STATIC_METHOD_ANNOTATION_NAME)
                         && modifiers.contains(Modifier.PUBLIC)
-                        && modifiers.contains(Modifier.STATIC)) {
+                        && modifiers.contains(Modifier.STATIC)
+                        && !modifiers.contains(Modifier.PRIVATE)) {
                     continue;
                 }
 
@@ -302,9 +270,10 @@ public final class StaticMethodImplementsCheckProcessor
                 if (reportedInvalidParameterContracts.add(key)) {
                     processingEnv.getMessager().printMessage(
                             Diagnostic.Kind.ERROR,
-                            "@" + KEEP_CONTRACT_TYPE_ANNOTATION_NAME
-                                    + " may only annotate parameters of public static methods declared in interfaces annotated with @"
-                                    + ANNOTATION_NAME,
+                            "@" + PRESERVE_CONTRACT_TYPE_ANNOTATION_NAME
+                                    + " may only annotate parameters of public static methods marked with @"
+                                    + REQUIRED_STATIC_METHOD_ANNOTATION_NAME
+                                    + " and declared in interfaces",
                             parameter);
                 }
             }
@@ -312,7 +281,7 @@ public final class StaticMethodImplementsCheckProcessor
     }
 
     private SelfTypeMode parameterMode(Element parameter) {
-        return hasAnnotation(parameter, KEEP_CONTRACT_TYPE_ANNOTATION_NAME)
+        return hasAnnotation(parameter, PRESERVE_CONTRACT_TYPE_ANNOTATION_NAME)
                 ? SelfTypeMode.PRESERVE
                 : SelfTypeMode.SUBSTITUTE;
     }
@@ -334,47 +303,8 @@ public final class StaticMethodImplementsCheckProcessor
         return null;
     }
 
-    private boolean hasContractAnnotation(TypeElement type) {
-        for (AnnotationMirror annotation : type.getAnnotationMirrors()) {
-            Element annotationElement = annotation.getAnnotationType().asElement();
-
-            if (annotationElement instanceof TypeElement annotationType) {
-                Name qualifiedName = annotationType.getQualifiedName();
-
-                if (qualifiedName.contentEquals(ANNOTATION_NAME)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private void reportInvalidContractType(TypeElement type) {
-        String name = type.getQualifiedName().toString();
-
-        if (!reportedInvalidContracts.add(name)) {
-            return;
-        }
-
-        String kind = switch (type.getKind()) {
-            case CLASS -> "class";
-            case ENUM -> "enum";
-            case RECORD -> "record";
-            case ANNOTATION_TYPE -> "annotation type";
-            default -> type.getKind().name().toLowerCase().replace('_', ' ');
-        };
-
-        processingEnv.getMessager().printMessage(
-                Diagnostic.Kind.ERROR,
-                "@" + ANNOTATION_NAME
-                        + " may only annotate interfaces; found "
-                        + kind + " " + name,
-                type);
-    }
-
     /*
-     * @HaveToImplements defines an instance-method contract on an interface.
+     * @RequireExplicitOverride defines an instance-method contract on an interface.
      * Validate declaration-site usage even if no implementation currently
      * references the interface.
      */
@@ -385,7 +315,7 @@ public final class StaticMethodImplementsCheckProcessor
             }
 
             ExecutableElement method = (ExecutableElement) element;
-            if (hasAnnotation(method, HAVE_TO_IMPLEMENTS_ANNOTATION_NAME)) {
+            if (hasAnnotation(method, REQUIRE_EXPLICIT_OVERRIDE_ANNOTATION_NAME)) {
                 isValidInstanceContract(method);
             }
         }
@@ -436,7 +366,7 @@ public final class StaticMethodImplementsCheckProcessor
 
         processingEnv.getMessager().printMessage(
                 Diagnostic.Kind.ERROR,
-                "@" + HAVE_TO_IMPLEMENTS_ANNOTATION_NAME
+                "@" + REQUIRE_EXPLICIT_OVERRIDE_ANNOTATION_NAME
                         + " may only annotate non-static, non-private instance "
                         + "methods declared in interfaces; " + reason
                         + ": " + method,
@@ -452,7 +382,7 @@ public final class StaticMethodImplementsCheckProcessor
         return owner + "#" + method;
     }
 
-    private void checkHaveToImplementsContracts(
+    private void checkRequireExplicitOverrideContracts(
             TypeElement parent,
             TypeElement implementation) {
 
@@ -462,7 +392,7 @@ public final class StaticMethodImplementsCheckProcessor
             }
 
             ExecutableElement required = (ExecutableElement) element;
-            if (!hasAnnotation(required, HAVE_TO_IMPLEMENTS_ANNOTATION_NAME)) {
+            if (!hasAnnotation(required, REQUIRE_EXPLICIT_OVERRIDE_ANNOTATION_NAME)) {
                 continue;
             }
 
@@ -522,7 +452,7 @@ public final class StaticMethodImplementsCheckProcessor
         return false;
     }
 
-    private void checkContract(
+    private void checkRequiredStaticMethodContracts(
             TypeElement contract,
             TypeElement implementation) {
 
@@ -534,10 +464,8 @@ public final class StaticMethodImplementsCheckProcessor
             ExecutableElement required = (ExecutableElement) element;
             Set<Modifier> modifiers = required.getModifiers();
 
-            // Preserve the contract rule: only directly declared
-            // public static methods define requirements.
-            if (!modifiers.contains(Modifier.PUBLIC)
-                    || !modifiers.contains(Modifier.STATIC)) {
+            if (!hasAnnotation(required, REQUIRED_STATIC_METHOD_ANNOTATION_NAME)
+                    || !isValidRequiredStaticMethod(required)) {
                 continue;
             }
 
@@ -552,6 +480,39 @@ public final class StaticMethodImplementsCheckProcessor
                         implementation);
             }
         }
+    }
+
+    private void validateAnnotatedRequiredStaticMethods(TypeElement owner) {
+        for (Element element : owner.getEnclosedElements()) {
+            if (element instanceof ExecutableElement method
+                    && hasAnnotation(method, REQUIRED_STATIC_METHOD_ANNOTATION_NAME)) {
+                isValidRequiredStaticMethod(method);
+            }
+        }
+    }
+
+    private boolean isValidRequiredStaticMethod(ExecutableElement method) {
+        Element enclosing = method.getEnclosingElement();
+        Set<Modifier> modifiers = method.getModifiers();
+        if (enclosing instanceof TypeElement owner
+                && owner.getKind() == ElementKind.INTERFACE
+                && method.getKind() == ElementKind.METHOD
+                && modifiers.contains(Modifier.PUBLIC)
+                && modifiers.contains(Modifier.STATIC)
+                && !modifiers.contains(Modifier.PRIVATE)) {
+            return true;
+        }
+
+        String key = methodKey(method);
+        if (reportedInvalidContracts.add(key)) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "@" + REQUIRED_STATIC_METHOD_ANNOTATION_NAME
+                            + " may only annotate public static non-private methods declared in interfaces: "
+                            + method,
+                    method);
+        }
+        return false;
     }
 
     private boolean hasImplementation(

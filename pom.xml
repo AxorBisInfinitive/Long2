@@ -100,7 +100,7 @@
                     </annotationProcessorPaths>
                     <annotationProcessors>
                         <annotationProcessor>
-                            love.crysh.long2.processor.StaticMethodImplementsCheckProcessor</annotationProcessor>
+                            love.crysh.long2.processor.ImplementationMemberContractProcessor</annotationProcessor>
                     </annotationProcessors>
                 </configuration>
             </plugin>

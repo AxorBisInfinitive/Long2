@@ -28,7 +28,7 @@ mvn -f ap/pom.xml clean install
             </path>
         </annotationProcessorPaths>
         <annotationProcessors>
-            <annotationProcessor>love.crysh.long2.processor.StaticMethodImplementsCheckProcessor</annotationProcessor>
+            <annotationProcessor>love.crysh.long2.processor.ImplementationMemberContractProcessor</annotationProcessor>
         </annotationProcessors>
     </configuration>
 </plugin>

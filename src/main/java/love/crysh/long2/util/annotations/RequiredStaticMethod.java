@@ -6,11 +6,10 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Requires every concrete class implementing the annotated interface
- * to explicitly declare an instance method that overrides the annotated
- * method. Inherited implementations do not satisfy this contract.
+ * Requires each concrete implementation of the declaring interface to
+ * directly declare a matching public static method.
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.CLASS)
-public @interface HaveToImplements {
+public @interface RequiredStaticMethod {
 }

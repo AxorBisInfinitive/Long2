@@ -5,7 +5,11 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-@Target(ElementType.TYPE)
+/**
+ * Requires each concrete implementation to directly declare a public
+ * instance method that overrides the annotated interface method.
+ */
+@Target(ElementType.METHOD)
 @Retention(RetentionPolicy.CLASS)
-public @interface StaticMethodImplementsCheck {
+public @interface RequireExplicitOverride {
 }

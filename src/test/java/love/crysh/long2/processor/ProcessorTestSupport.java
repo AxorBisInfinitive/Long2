@@ -27,10 +27,10 @@ import org.junit.jupiter.api.io.TempDir;
 abstract class ProcessorTestSupport {
     private static final String IMPORTS = """
             package fixture;
-            import love.crysh.long2.util.annotations.StaticFieldImplementsCheck;
-            import love.crysh.long2.util.annotations.StaticMethodImplementsCheck;
-            import love.crysh.long2.util.annotations.HaveToImplements;
-            import love.crysh.long2.util.annotations.KeepContractType;
+            import love.crysh.long2.util.annotations.RequiredStaticField;
+            import love.crysh.long2.util.annotations.RequiredStaticMethod;
+            import love.crysh.long2.util.annotations.RequireExplicitOverride;
+            import love.crysh.long2.util.annotations.PreserveContractType;
             """;
 
     @TempDir
@@ -81,7 +81,7 @@ abstract class ProcessorTestSupport {
             var units = manager.getJavaFileObjectsFromPaths(List.of(unit));
             var task = compiler.getTask(new StringWriter(), manager, diagnostics, options, null, units);
             if (process) {
-                task.setProcessors(List.of(new StaticMethodImplementsCheckProcessor()));
+                task.setProcessors(List.of(new ImplementationMemberContractProcessor()));
             }
             boolean success = task.call();
             return new Compilation(success, List.copyOf(diagnostics.getDiagnostics()), output);
