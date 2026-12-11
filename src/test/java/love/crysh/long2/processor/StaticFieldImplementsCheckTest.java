@@ -19,6 +19,86 @@ class StaticFieldImplementsCheckTest extends ProcessorTestSupport {
                 @StaticFieldImplementsCheck Contract<?> ZERO = null;
             }
             """;
+    private static final String CONTRACT_WITH_EXEMPTION = """
+            interface Mutable<T> {}
+            interface Contract<T extends Contract<T>> {
+                @StaticFieldImplementsCheck(unlessAssignableTo = Mutable.class) Contract<?> ZERO = null;
+                @StaticFieldImplementsCheck int FORMAT = 0;
+            }
+            """;
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "class Impl implements Contract<Impl>, Mutable<Impl> { public static int FORMAT; }",
+            "interface Child<T extends Contract<T>> extends Contract<T>, Mutable<T> {} "
+                    + "class Impl implements Child<Impl> { public static int FORMAT; }",
+            "abstract class Base implements Mutable<Impl> {} "
+                    + "class Impl extends Base implements Contract<Impl> { public static int FORMAT; }"
+    })
+    void exemptsOnlyImplementationsAssignableToTheSpecifiedInterface(String implementation) throws IOException {
+        assertCompiles(CONTRACT_WITH_EXEMPTION + implementation);
+    }
+
+    @Test
+    void stillRequiresUnmarkedFieldsOnAnExemptImplementation() throws IOException {
+        Compilation result = compile(CONTRACT_WITH_EXEMPTION
+                + "class Impl implements Contract<Impl>, Mutable<Impl> {}");
+        assertFalse(result.success(), result.messages());
+        assertTrue(result.messages().contains("must declare: public static int FORMAT"), result.messages());
+        assertFalse(result.messages().contains("fixture.Impl ZERO"), result.messages());
+    }
+
+    @Test
+    void explicitVoidDisablesTheExemption() throws IOException {
+        Compilation result = compile(CONTRACT.replace("@StaticFieldImplementsCheck ",
+                "@StaticFieldImplementsCheck(unlessAssignableTo = void.class) ")
+                + "class Impl implements Contract<Impl> {}");
+        assertFalse(result.success(), result.messages());
+        assertTrue(result.messages().contains("must declare: public static fixture.Impl ZERO"), result.messages());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Object.class", "int.class", "Runnable[].class"})
+    void rejectsInvalidExemptionTargetsWithoutAnyImplementation(String target) throws IOException {
+        Compilation result = compile("""
+                interface Contract {
+                    @StaticFieldImplementsCheck(unlessAssignableTo = %s) int VALUE = 0;
+                }
+                """.formatted(target));
+        assertFalse(result.success(), result.messages());
+        assertTrue(result.messages().contains("unlessAssignableTo must name an interface or void.class: fixture.Contract#VALUE"),
+                result.messages());
+    }
+
+    @Test
+    void appliesExemptionsFromDependencyJar() throws IOException {
+        Compilation dependency = compile(CONTRACT_WITH_EXEMPTION, false, null);
+        assertTrue(dependency.success(), dependency.messages());
+        Path jar = createJar(dependency.output());
+
+        Compilation exempt = compile(
+                "class Impl implements Contract<Impl>, Mutable<Impl> { public static int FORMAT; }", true, jar);
+        assertTrue(exempt.success(), exempt.messages());
+        Compilation required = compile(
+                "class Impl implements Contract<Impl> { public static int FORMAT; }", true, jar);
+        assertFalse(required.success(), required.messages());
+        assertTrue(required.messages().contains("must declare: public static fixture.Impl ZERO"), required.messages());
+    }
+
+    @Test
+    void rejectsInvalidExemptionFromDependencyJar() throws IOException {
+        Compilation dependency = compile("""
+                interface Contract {
+                    @StaticFieldImplementsCheck(unlessAssignableTo = Object.class) int VALUE = 0;
+                }
+                """, false, null);
+        assertTrue(dependency.success(), dependency.messages());
+        Compilation result = compile("class Impl implements Contract { public static int VALUE; }",
+                true, createJar(dependency.output()));
+        assertFalse(result.success(), result.messages());
+        assertTrue(result.messages().contains("unlessAssignableTo must name an interface or void.class: fixture.Contract#VALUE"),
+                result.messages());
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {

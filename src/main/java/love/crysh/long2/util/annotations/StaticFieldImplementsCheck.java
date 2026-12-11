@@ -13,4 +13,11 @@ import java.lang.annotation.Target;
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.CLASS)
 public @interface StaticFieldImplementsCheck {
+    /**
+     * 可免于声明该字段的接口类型。只有可赋值给该接口的具体实现才豁免；
+     * 默认的 {@code void.class} 不豁免任何实现。
+     *
+     * @return 豁免接口或 {@code void.class}
+     */
+    Class<?> unlessAssignableTo() default void.class;
 }

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
 import java.util.stream.Collectors;
@@ -15,10 +16,21 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import love.crysh.long2.Binary;
+import love.crysh.long2.MutableBinary;
 
 class BinaryContractTest extends ProcessorTestSupport {
-    private static final String DECLARATIONS = """
+    private static final String MUTABLE_DECLARATIONS = """
             public static final love.crysh.long2.Binary.Format FORMAT = null;
+            public static Target of(long value) { return null; }
+            public static Target of(float value) { return null; }
+            public static Target of(double value) { return null; }
+            public static Target of(java.lang.String value) { return null; }
+            public static Target of(byte[] value) { return null; }
+            public static Target of(love.crysh.long2.Int<?> value) { return null; }
+            public static Target of(love.crysh.long2.Binary<?> value) { return null; }
+            public static boolean isValid(java.lang.String value) { return false; }
+            """;
+    private static final String DECLARATIONS = MUTABLE_DECLARATIONS + """
             public static final Target ZERO = null;
             public static final Target NEGATIVE_ZERO = null;
             public static final Target ONE = null;
@@ -28,14 +40,6 @@ class BinaryContractTest extends ProcessorTestSupport {
             public static final Target POSITIVE_INFINITY = null;
             public static final Target NEGATIVE_INFINITY = null;
             public static final Target NaN = null;
-            public static Target of(long value) { return null; }
-            public static Target of(float value) { return null; }
-            public static Target of(double value) { return null; }
-            public static Target of(java.lang.String value) { return null; }
-            public static Target of(byte[] value) { return null; }
-            public static Target of(love.crysh.long2.Int<?> value) { return null; }
-            public static Target of(love.crysh.long2.Binary<?> value) { return null; }
-            public static boolean isValid(java.lang.String value) { return false; }
             """;
 
     @Test
@@ -75,6 +79,63 @@ class BinaryContractTest extends ProcessorTestSupport {
                     }
                 }
                 """);
+    }
+
+    @Test
+    void acceptsMutableImplementationWithoutConstantsAndAsCrossFormatSource() throws IOException {
+        assertCompiles(fixture(MUTABLE_DECLARATIONS, "", MutableBinary.class) + """
+                class Caller {
+                    static <T extends love.crysh.long2.MutableBinary<T>> T update(T left, T right) {
+                        return left.set(right).addAssign(right);
+                    }
+                    static void convert(Target source) {
+                        love.crysh.long2.Binary<?> value = source;
+                        Target mutable = Target.of(value);
+                        love.crysh.long2.binaries.binary256.Binary256 binary =
+                                love.crysh.long2.binaries.binary256.Binary256.of(source);
+                        love.crysh.long2.ints.Int256 integer = love.crysh.long2.ints.Int256.of(source);
+                        love.crysh.long2.ints.Int256 floor = love.crysh.long2.ints.Int256.ofFloor(source);
+                    }
+                }
+                """);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "love.crysh.long2.MutableBinary<?> v = immutable;",
+            "mutable.add(immutable);",
+            "immutable.add(mutable);",
+            "mutable.addAssign(immutable);"
+    })
+    void rejectsIncompatibleMutableAndImmutableTypes(String statement) throws IOException {
+        Compilation result = compile(fixture(MUTABLE_DECLARATIONS, "", MutableBinary.class) + """
+                class Caller {
+                    static void check(Target mutable, love.crysh.long2.binaries.binary256.Binary256 immutable) {
+                        %s
+                    }
+                }
+                """.formatted(statement), false, null);
+        assertFalse(result.success(), result.messages());
+        assertTrue(result.messages().contains("incompatible types")
+                || result.messages().contains("not applicable")
+                || result.messages().contains("cannot convert"), result.messages());
+    }
+
+    @Test
+    void requiresFormatOnMutableImplementation() throws IOException {
+        Compilation result = compile(fixture(MUTABLE_DECLARATIONS.replace(
+                "public static final love.crysh.long2.Binary.Format FORMAT = null;", ""), "", MutableBinary.class));
+        assertFalse(result.success(), result.messages());
+        assertTrue(result.messages().contains("must declare: public static love.crysh.long2.Binary.Format FORMAT"),
+                result.messages());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "public static love.crysh.long2.Binary<?> of(love.crysh.long2.Binary<?> value) { return null; }"})
+    void requiresMutableFactoryWithConcreteReturnType(String replacement) throws IOException {
+        String declarations = MUTABLE_DECLARATIONS.replace(
+                "public static Target of(love.crysh.long2.Binary<?> value) { return null; }", replacement);
+        assertMissingFactory(compile(fixture(declarations, "", MutableBinary.class)), "love.crysh.long2.Binary<?>");
     }
 
     @ParameterizedTest
@@ -127,10 +188,13 @@ class BinaryContractTest extends ProcessorTestSupport {
     @ParameterizedTest
     @ValueSource(strings = {"equals", "hashCode", "toString"})
     void requiresExplicitObjectMethodContracts(String methodName) throws IOException {
-        Compilation result = compile(fixture(DECLARATIONS, methodName));
-        assertFalse(result.success(), result.messages());
-        assertTrue(result.messages().contains("must explicitly declare an instance method overriding:"), result.messages());
-        assertTrue(result.messages().contains(methodName + "("), result.messages());
+        for (Class<?> contract : new Class<?>[] {Binary.class, MutableBinary.class}) {
+            String declarations = contract == Binary.class ? DECLARATIONS : MUTABLE_DECLARATIONS;
+            Compilation result = compile(fixture(declarations, methodName, contract));
+            assertFalse(result.success(), result.messages());
+            assertTrue(result.messages().contains("must explicitly declare an instance method overriding:"), result.messages());
+            assertTrue(result.messages().contains(methodName + "("), result.messages());
+        }
     }
 
     private static void assertMissingFactory(Compilation result, String parameterType) {
@@ -190,10 +254,23 @@ class BinaryContractTest extends ProcessorTestSupport {
     }
 
     private static String fixture(String declarations, String omittedMethod) {
-        StringBuilder source = new StringBuilder("class Target implements love.crysh.long2.Binary<Target> {\n");
+        return fixture(declarations, omittedMethod, Binary.class);
+    }
+
+    private static String fixture(String declarations, String omittedMethod, Class<?> contract) {
+        StringBuilder source = new StringBuilder("class Target implements ")
+                .append(contract.getCanonicalName()).append("<Target> {\n");
         source.append(declarations);
         // 实例方法仅用于通过声明检查，调用即失败，避免把编译夹具误用作浮点实现。
-        for (Method method : Binary.class.getDeclaredMethods()) {
+        appendInstanceMethods(source, Binary.class, omittedMethod);
+        if (contract == MutableBinary.class) {
+            appendInstanceMethods(source, MutableBinary.class, omittedMethod);
+        }
+        return source.append("}\n").toString();
+    }
+
+    private static void appendInstanceMethods(StringBuilder source, Class<?> contract, String omittedMethod) {
+        for (Method method : contract.getDeclaredMethods()) {
             if (!Modifier.isAbstract(method.getModifiers()) || method.isSynthetic()
                     || method.getName().equals(omittedMethod)) {
                 continue;
@@ -209,7 +286,6 @@ class BinaryContractTest extends ProcessorTestSupport {
             }
             source.append(") { throw new UnsupportedOperationException(); }\n");
         }
-        return source.append("}\n").toString();
     }
 
     private static String typeName(Type type) {
@@ -218,6 +294,9 @@ class BinaryContractTest extends ProcessorTestSupport {
         }
         if (type instanceof Class<?> raw) {
             return raw.getCanonicalName();
+        }
+        if (type instanceof ParameterizedType) {
+            return type.getTypeName();
         }
         throw new IllegalArgumentException("Unsupported fixture type: " + type);
     }

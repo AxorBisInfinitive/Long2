@@ -6,7 +6,7 @@ import love.crysh.long2.util.annotations.StaticFieldImplementsCheck;
 import love.crysh.long2.util.annotations.StaticMethodImplementsCheck;
 
 /**
- * 采用 IEEE 754 二进制浮点数值规则的不可变浮点数，每个实现类型具有固定精度和指数范围。
+ * 采用 IEEE 754 二进制浮点数值规则的浮点数，每个实现类型具有固定精度和指数范围。
  * 支持正常数、次正规数、正负零、正负无穷和 NaN，扩展格式可以扩大精度或指数范围。
  * 格式由 {@link Format} 描述，不限定总编码位数、指数偏置或最高有效位是否隐含存储。
  *
@@ -19,14 +19,17 @@ import love.crysh.long2.util.annotations.StaticMethodImplementsCheck;
  * 无效数值组合返回 NaN，浮点除零、上溢和下溢不抛出 ArithmeticException。
  * 本接口固定默认舍入方式，不提供异常状态、trap 或完整 IEEE 754 功能集的保证。
  *
- * <p>实例方法不修改接收对象或参数，可以复用已有实例，不保证返回新对象。
- * 引用参数为 {@code null} 时抛出 {@link NullPointerException}，{@code equals(null)} 返回 false。
+ * <p>本接口声明的实例方法不修改接收者或参数，但不要求对象本身不可变。
+ * 不可变实现可以复用已有结果；可变实现遵循 {@link MutableBinary} 的独立结果契约。
+ * 引用参数为 null 时抛出 {@link NullPointerException}，{@code equals(null)} 返回 false。
  * 同类型运算使用 T，跨格式转换必须显式调用目标实现类型的静态方法。
  *
- * <p>本接口的静态成员是实现类的声明契约，字段初始化值和静态方法体中的 null 均为占位。
- * 调用者应使用具体实现类的对应成员；实现类须直接声明非空的 public static final 常量字段及对应的 public static 方法。
- * AP 默认把声明中的本接口类型替换为实现类类型，标有 {@link KeepContractType} 的参数保留完整声明类型。
- * AP 检查成员声明和类型，不检查 final 修饰符、字段值或方法行为。
+ * <p>本接口的静态成员是声明占位，调用者应使用具体类的对应成员。具体实现类
+ * 须直接声明 {@code FORMAT} 和静态工厂；九个数值常量仅对不可变实现必需，
+ * 可变实现不应发布共享的可变常量。常量应非空且为 {@code public static final}；
+ * 处理器默认把静态签名中的本接口类型替换为实现类类型，标有 {@link KeepContractType}
+ * 的参数保留完整声明类型。
+ * 处理器检查成员的声明和类型，不检查字段值、final 修饰符或方法行为。
  * 以下静态成员的数值、结果和异常规则均针对实现类的对应成员。
  *
  * @param <T> 实现类型自身，同类型数值运算的参数和结果使用该类型
@@ -76,39 +79,39 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
     Format FORMAT = null;
 
     /** 正零，符号位为零。 */
-    @StaticFieldImplementsCheck
+    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
     Binary<?> ZERO = null;
 
     /** 负零，符号位为一。 */
-    @StaticFieldImplementsCheck
+    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
     Binary<?> NEGATIVE_ZERO = null;
 
     /** 精确表示数值一的常量。 */
-    @StaticFieldImplementsCheck
+    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
     Binary<?> ONE = null;
 
     /** 最小非零正数，数值为 {@code 2^(emin-p+1)}，不表示最负有限数。 */
-    @StaticFieldImplementsCheck
+    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
     Binary<?> MIN_VALUE = null;
 
     /** 最小正常正数，数值为 {@code 2^emin}。 */
-    @StaticFieldImplementsCheck
+    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
     Binary<?> MIN_NORMAL = null;
 
     /** 最大有限正数，数值为 {@code (2-2^(1-p)) * 2^emax}，取负后为最负有限数。 */
-    @StaticFieldImplementsCheck
+    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
     Binary<?> MAX_VALUE = null;
 
     /** 正无穷，符号位为零。 */
-    @StaticFieldImplementsCheck
+    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
     Binary<?> POSITIVE_INFINITY = null;
 
     /** 负无穷，符号位为一。 */
-    @StaticFieldImplementsCheck
+    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
     Binary<?> NEGATIVE_INFINITY = null;
 
     /** 正的 quiet NaN 常量，不规定 payload。 */
-    @StaticFieldImplementsCheck
+    @StaticFieldImplementsCheck(unlessAssignableTo = MutableBinary.class)
     Binary<?> NaN = null;
 
     /** 从精确的有符号 long 数值直接舍入到目标格式，整数零转换为正零。 */
@@ -278,7 +281,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
     String toString();
 
     /**
-     * 将当前精确二进制数值直接按最近偶数规则舍入为普通十进制，小数点后固定 fractionDigits 位。
+     * 将当前精确二进制数值直接按最近偶数舍入为普通十进制，小数点后固定 fractionDigits 位。
      * 不足的位数补零，fractionDigits 为零时省略小数点，不使用指数或区域格式。
      * 保留负号，包括负零和负数舍入得到的零；无穷和 NaN 的拼写与 toString() 相同。
      * 不先经过最短十进制表示，不承诺解析后恢复原值。
@@ -289,14 +292,14 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
 
     /**
      * 将与 toString() 相同的最短可往返十进制数写为科学计数法。
-     * 非零有限数的小数点前恰好一位，小数点后至少一位，使用小写 e，
+     * 非零有限数小数点前恰好一位，小数点后至少一位，使用小写 e，
      * 指数不带多余前导零或正号，例如 "1.0e0"、"1.235e2"、"1.25e-3"。
      * 正负零分别返回 "0.0e0" 和 "-0.0e0"，无穷和 NaN 的拼写与 toString() 相同。
      */
     String toScientificString();
 
     /**
-     * 将当前精确二进制数值直接按最近偶数规则舍入为科学计数法，尾数小数点后固定 fractionDigits 位。
+     * 将当前精确二进制数值直接按最近偶数舍入为科学计数法，尾数小数点后固定 fractionDigits 位。
      * 非零结果小数点前恰好一位，不足位数补零；进位后重新归一化并调整指数。
      * fractionDigits 为零时省略小数点；固定使用小写 e，指数不带多余前导零或正号。
      * 保留负号，正负零的指数均为零，例如 "-0e0" 或 "-0.00e0"。
@@ -326,7 +329,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
 
     /**
      * 返回 {@code this - n * other}，n 为精确商向零截断后的数学整数，对应 Java 浮点余数。
-     * 任一操作数为 NaN、被除数为无穷或除数为零时返回 NaN；有限数对无穷取余返回被除数。
+     * 任一操作数为 NaN、被除数为无穷或除数为零时返回 NaN；有限数对无穷取余返回被除数的值。
      * 零余数保留被除数符号，确定 n 时不得使用已经舍入的 divide 结果。
      */
     T remainder(T other);
@@ -337,20 +340,20 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
     /**
      * 返回当前值最低有效位的单位大小（ULP）。有限值的结果精确为 {@code 2^scaleExponent()}，始终为正。
      * 正常数为 {@code 2^(E-p+1)}，其中 E 为正常数无偏指数、p 为格式精度；
-     * 次正规数及正负零均返回 MIN_VALUE，即 {@code 2^(emin-p+1)}。
+     * 次正规数及正负零均返回最小非零正值，即 {@code 2^(emin-p+1)}。
      * 正负同幅值的 ULP 相同；最大有限值的 ULP 仍为有限值，不由 nextUp() 与当前值的差确定。
      * NaN 返回 NaN，正负无穷均返回正无穷，不承诺保留 NaN 编码信息。
      */
     T ulp();
 
     /**
-     * 返回朝正无穷方向的相邻数值，正负零均得到 MIN_VALUE，负 MIN_VALUE 得到负零。
+     * 返回朝正无穷方向的相邻数值。正负零均得到最小非零正值，最接近零的负值向上得到负零。
      * 正无穷保持不变，负无穷得到最负有限数，最大有限正数得到正无穷，NaN 返回 NaN。
      */
     T nextUp();
 
     /**
-     * 返回朝负无穷方向的相邻数值，正负零均得到负 MIN_VALUE，MIN_VALUE 得到正零。
+     * 返回朝负无穷方向的相邻数值。正负零均得到最接近零的负值，最小非零正值向下得到正零。
      * 负无穷保持不变，正无穷得到最大有限正数，最负有限数得到负无穷，NaN 返回 NaN。
      */
     T nextDown();
