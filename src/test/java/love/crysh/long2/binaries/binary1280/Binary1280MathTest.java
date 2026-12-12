@@ -76,7 +76,11 @@ class Binary1280MathTest {
         Dyadic x = decode(a), y = decode(b);
         Dyadic product = new Dyadic(x.negative() ^ y.negative(),
                 x.magnitude().multiply(y.magnitude()), x.scale() + y.scale());
-        assertArrayEquals(sum(product, decode(c)).toBytes(), fma(a, b, c).toBytes());
+        byte[] expected = sum(product, decode(c)).toBytes();
+        assertArrayEquals(expected, fma(a, b, c).toBytes());
+        MutableBinary1280 ma = MutableBinary1280.of(a), mb = MutableBinary1280.of(b), mc = MutableBinary1280.of(c);
+        assertArrayEquals(expected, MutableBinary1280.fma(ma, mb, mc).toBytes());
+        assertArrayEquals(expected, ma.fmaAssign(mb, mc).toBytes());
     }
 
     @Test

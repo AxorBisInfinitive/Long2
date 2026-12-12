@@ -46,6 +46,59 @@ class UnsignedWordsTest {
     }
 
     @Test
+    void dividesIntoDisjointDirtyWorkspaceWithOrWithoutQuotientStorage() {
+        Random random = new Random(0x1_280D1L);
+        int numeratorOffset = 0, denominatorOffset = 40, dividendOffset = 60;
+        int normalizedOffset = 102, quotientOffset = 122;
+        long[] work = new long[163];
+        int[] digits = new int[120];
+        int[] boundaryWidths = {1, 31, 32, 33, 63, 64, 65, 608, 616, 640, 1252, 1253};
+        for (int i = 0; i < 1000; i++) {
+            int bits = i < 600 ? boundaryWidths[i % boundaryWidths.length] : random.nextInt(1, 1254);
+            int shift = i < 600 ? (i / boundaryWidths.length) % 65 : random.nextInt(0, 1253);
+            BigInteger d = new BigInteger(bits, random).setBit(bits - 1);
+            int distance = switch ((i / boundaryWidths.length) % 10) {
+                case 0 -> -1;
+                case 1 -> 0;
+                case 2 -> 1;
+                case 3 -> 63;
+                case 4 -> 64;
+                case 5 -> 65;
+                case 6 -> 615;
+                case 7 -> 616;
+                case 8 -> 1251;
+                default -> 1252;
+            };
+            int nBits = i < 600 ? Math.max(0, bits + distance - shift) : random.nextInt(0, 1254);
+            BigInteger n = nBits == 0 ? BigInteger.ZERO : new BigInteger(nBits, random).setBit(nBits - 1);
+            BigInteger[] expected = n.shiftLeft(shift).divideAndRemainder(d);
+            int groups = (bits + 63) >>> 6;
+
+            Arrays.fill(work, -1);
+            long[] nw = words(n), dw = words(d);
+            System.arraycopy(nw, 0, work, numeratorOffset, nw.length);
+            System.arraycopy(dw, 0, work, denominatorOffset, dw.length);
+            Arrays.fill(digits, -1);
+            assertEquals(expected[0].longValue(), UnsignedWords.divideInto(work, numeratorOffset, nBits, shift,
+                    denominatorOffset, bits, dividendOffset, normalizedOffset, -1, digits));
+            assertEquals(expected[1], integer(Arrays.copyOfRange(work, dividendOffset, dividendOffset + groups)));
+            assertEquals(-1L, work[quotientOffset]);
+
+            int actualDistance = nBits == 0 ? -1 : nBits + shift - bits;
+            int writtenQuotientGroups = actualDistance < 0 ? 1 : (actualDistance >>> 6) + 1;
+            Arrays.fill(work, quotientOffset, quotientOffset + writtenQuotientGroups, -1L);
+            Arrays.fill(work, quotientOffset + writtenQuotientGroups, work.length, 0);
+            Arrays.fill(digits, 0xdeadbeef);
+            assertEquals(expected[0].longValue(), UnsignedWords.divideInto(work, numeratorOffset, nBits, shift,
+                    denominatorOffset, bits, dividendOffset, normalizedOffset, quotientOffset, digits));
+            assertEquals(expected[0], integer(Arrays.copyOfRange(work, quotientOffset, work.length)));
+            assertEquals(expected[1], integer(Arrays.copyOfRange(work, dividendOffset, dividendOffset + groups)));
+            assertArrayEquals(nw, Arrays.copyOfRange(work, numeratorOffset, numeratorOffset + nw.length));
+            assertArrayEquals(dw, Arrays.copyOfRange(work, denominatorOffset, denominatorOffset + dw.length));
+        }
+    }
+
+    @Test
     void checksArithmeticAndInputOwnership() {
         Random random = new Random(0x256A817L);
         for (int i = 0; i < 400; i++) {
@@ -435,6 +488,34 @@ class UnsignedWordsTest {
         assertArrayEquals(originalB, b, "division must leave the denominator unchanged");
     }
 
+    private static void assertDivisionInto(BigInteger numerator, BigInteger denominator) {
+        int nBits = numerator.bitLength(), dBits = denominator.bitLength();
+        int distance = nBits - dBits, remainderGroups = (dBits + 63) >>> 6;
+        long[] work = new long[163];
+        long[] a = words(numerator), b = words(denominator);
+        BigInteger[] expected = numerator.divideAndRemainder(denominator);
+        for (boolean full : new boolean[] {true, false}) {
+            Arrays.fill(work, -1);
+            System.arraycopy(a, 0, work, 0, a.length);
+            System.arraycopy(b, 0, work, 40, b.length);
+            int quotient = full ? 122 : -1;
+            if (full) {
+                Arrays.fill(work, quotient, work.length, 0);
+            }
+            int capacity = UnsignedWords.divideDigitWorkspace(dBits, distance, full);
+            int[] digits = capacity == 0 ? null : new int[capacity];
+            if (digits != null) {
+                Arrays.fill(digits, -1);
+            }
+            assertEquals(expected[0].longValue(),
+                    UnsignedWords.divideInto(work, 0, nBits, 0, 40, dBits, 60, 102, quotient, digits));
+            assertEquals(expected[1], integer(Arrays.copyOfRange(work, 60, 60 + remainderGroups)));
+            if (full) {
+                assertEquals(expected[0], integer(Arrays.copyOfRange(work, quotient, work.length)));
+            }
+        }
+    }
+
     @Test
     void checksDivisionAndPureRemainderAtWordBoundariesWithoutMutatingInputs() {
         for (int bit : new int[] {1, 2, 31, 32, 63, 64, 65, 127, 128, 129, 191, 192, 193,
@@ -511,6 +592,12 @@ class UnsignedWordsTest {
         }
         BigInteger allOnes = base.pow(3).subtract(BigInteger.ONE);
         assertDivision(allOnes.multiply(base).subtract(BigInteger.ONE), allOnes, 2);
+        assertDivisionInto(twice, divisor);
+        assertDivisionInto(once, divisor);
+
+        BigInteger wide = BigInteger.ONE.shiftLeft(191).add(BigInteger.ONE);
+        // The two high divisor words allow estimate 2; the low word forces an add-back to 1.
+        assertDivisionInto(wide.shiftLeft(1).subtract(BigInteger.ONE), wide);
     }
 
     @Test

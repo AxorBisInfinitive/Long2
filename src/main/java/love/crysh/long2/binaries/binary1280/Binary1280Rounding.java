@@ -127,4 +127,128 @@ final class Binary1280Rounding {
         kept[WORDS - 1] = (negative ? Long.MIN_VALUE : 0) | (encoded << TOP_FRACTION_BITS) | (kept[WORDS - 1] & FRACTION_MASK);
         return raw(kept);
     }
+
+    /** Decimal endpoint rounding can write the encoding without constructing a floating value. */
+    static void roundDyadicInto(long[] magnitude, long scale, long[] out) {
+        roundDyadicInto(false, magnitude, 0, magnitude.length, scale, 0, out, 0);
+    }
+
+    /**
+     * Rounds into twenty words and returns the encoding kind. The ranges must be disjoint
+     * or start at exactly the same position.
+     * Kind is zero, {@code EXPONENT_MASK} for infinity, or one for finite nonzero.
+     * A nonzero tail direction changes only an exact midpoint; the caller rules out any other crossing.
+     */
+    static int roundDyadicInto(boolean negative, long[] words, int source, int sourceLength,
+            long scale, int tailDirection, long[] out, int destination) {
+        int length = bitLength(words, source, sourceLength);
+        if (length == 0) {
+            writeSpecial(out, destination, negative, 0);
+            return 0;
+        }
+        long exponent = scale + length - 1L;
+        if (exponent > EMAX) {
+            writeSpecial(out, destination, negative, EXPONENT_MASK);
+            return EXPONENT_MASK;
+        }
+        if (exponent < QMIN - 1L) {
+            writeSpecial(out, destination, negative, 0);
+            return 0;
+        }
+        long quantum = Math.max(exponent - FRACTION_BITS, QMIN);
+        int discarded = Math.toIntExact(quantum - scale);
+        boolean increment = discarded > 0 && bit(words, source, sourceLength, discarded - 1)
+                && (anyLow(words, source, sourceLength, discarded - 1)
+                        || (tailDirection == 0 ? bit(words, source, sourceLength, discarded) : tailDirection > 0));
+        if (discarded < 0) {
+            for (int i = WORDS - 1; i >= 0; i--) {
+                out[destination + i] = shiftedWord(words, source, sourceLength, i, discarded);
+            }
+        } else {
+            for (int i = 0; i < WORDS; i++) {
+                out[destination + i] = shiftedWord(words, source, sourceLength, i, discarded);
+            }
+        }
+        return packRoundedInto(negative, out, destination, quantum, increment);
+    }
+
+    private static int bitLength(long[] words, int offset, int length) {
+        while (length > 0 && words[offset + length - 1] == 0) {
+            length--;
+        }
+        return length == 0 ? 0
+                : (length - 1) * Long.SIZE + Long.SIZE
+                        - Long.numberOfLeadingZeros(words[offset + length - 1]);
+    }
+
+    private static long shiftedWord(long[] words, int offset, int length, int index, int distance) {
+        int group = index + (distance >> 6), bits = distance & 63;
+        long low = group < 0 || group >= length ? 0 : words[offset + group];
+        if (bits == 0) {
+            return low;
+        }
+        long high = group + 1 < 0 || group + 1 >= length ? 0 : words[offset + group + 1];
+        return (low >>> bits) | (high << (Long.SIZE - bits));
+    }
+
+    private static boolean bit(long[] words, int offset, int length, int index) {
+        return index >= 0 && (index >>> 6) < length
+                && (words[offset + (index >>> 6)] & (1L << index)) != 0;
+    }
+
+    private static boolean anyLow(long[] words, int offset, int length, int count) {
+        if (count <= 0) {
+            return false;
+        }
+        int whole = Math.min(count >>> 6, length);
+        for (int i = 0; i < whole; i++) {
+            if (words[offset + i] != 0) {
+                return true;
+            }
+        }
+        int bits = count & 63;
+        return whole < length && bits != 0
+                && (words[offset + whole] & ((1L << bits) - 1)) != 0;
+    }
+
+    /** Replaces twenty kept words with the raw encoding and reports zero, infinity, or finite nonzero. */
+    static int packRoundedInto(boolean negative, long[] kept, int offset, long quantum, boolean increment) {
+        int top = offset + WORDS - 1;
+        if (increment) {
+            for (int i = offset; i <= top; i++) {
+                if (++kept[i] != 0) {
+                    break;
+                }
+            }
+        }
+        if ((kept[top] & (HIDDEN_BIT << 1)) != 0) {
+            for (int i = offset; i < top; i++) {
+                kept[i] = (kept[i] >>> 1) | (kept[i + 1] << 63);
+            }
+            kept[top] >>>= 1;
+            quantum++;
+        }
+        int high = top;
+        while (high >= offset && kept[high] == 0) {
+            high--;
+        }
+        if (high < offset) {
+            writeSpecial(kept, offset, negative, 0);
+            return 0;
+        }
+        long exponent = quantum + (high - offset) * 64L + 63 - Long.numberOfLeadingZeros(kept[high]);
+        if (exponent > EMAX) {
+            writeSpecial(kept, offset, negative, EXPONENT_MASK);
+            return EXPONENT_MASK;
+        }
+        long encoded = exponent < EMIN ? 0 : exponent + BIAS;
+        kept[top] = (negative ? Long.MIN_VALUE : 0) | (encoded << TOP_FRACTION_BITS) | (kept[top] & FRACTION_MASK);
+        return 1;
+    }
+
+    static void writeSpecial(long[] out, int offset, boolean negative, int exponent) {
+        Arrays.fill(out, offset, offset + WORDS - 1, 0);
+        out[offset + WORDS - 1] = (negative ? Long.MIN_VALUE : 0) | ((long) exponent << TOP_FRACTION_BITS);
+    }
+
 }

@@ -3,6 +3,7 @@ package love.crysh.long2.binaries.binary1280;
 import java.util.Arrays;
 import java.util.Objects;
 
+import love.crysh.long2.Binary;
 import love.crysh.long2.binaries.internal.UnsignedWords.Division;
 
 import static love.crysh.long2.binaries.binary1280.Binary1280Encoding.*;
@@ -12,6 +13,7 @@ import static love.crysh.long2.binaries.internal.UnsignedWords.bit;
 import static love.crysh.long2.binaries.internal.UnsignedWords.bitLength;
 import static love.crysh.long2.binaries.internal.UnsignedWords.compare;
 import static love.crysh.long2.binaries.internal.UnsignedWords.left;
+import static love.crysh.long2.binaries.internal.UnsignedWords.subtract;
 import static love.crysh.long2.binaries.internal.UnsignedWords.trim;
 
 /** 对短文本使用有向整数区间，临界比较和长输出使用精确整数。 */
@@ -109,27 +111,43 @@ final class Binary1280Decimal {
     }
 
     static Binary1280 parse(String text) {
+        long[] words = parseWords(text);
+        long top = words[WORDS - 1];
+        if ((top & Long.MAX_VALUE) >= ((long) EXPONENT_MASK << TOP_FRACTION_BITS)) {
+            return (top & FRACTION_MASK) == 0 ? infinity(top < 0) : Binary1280.NaN;
+        }
+        return (top & Long.MAX_VALUE) == 0 && !anyLow(words, (WORDS - 1) * 64L)
+                ? zero(top < 0) : raw(words);
+    }
+
+    static long[] parseWords(String text) {
         Objects.requireNonNull(text);
         ScannedDecimal scanned = scan(text);
         if (scanned == null) {
             throw new NumberFormatException("Invalid decimal value: " + text);
         }
         boolean negative = scanned.negative();
+        long[] low = new long[WORDS];
         if (scanned.kind() == TextKind.NAN) {
-            return Binary1280.NaN;
+            low[WORDS - 1] = Binary1280.NaN.getRawLong(0);
+            return low;
         }
         if (scanned.kind() == TextKind.INFINITY) {
-            return infinity(negative);
+            Binary1280Rounding.writeSpecial(low, 0, negative, EXPONENT_MASK);
+            return low;
         }
         if (scanned.first() < 0) {
-            return zero(negative);
+            Binary1280Rounding.writeSpecial(low, 0, negative, 0);
+            return low;
         }
         long exponent = scanned.scale() + (long) scanned.last() - scanned.first();
         if (exponent > DECIMAL_LIMIT) {
-            return infinity(negative);
+            Binary1280Rounding.writeSpecial(low, 0, negative, EXPONENT_MASK);
+            return low;
         }
         if (exponent < -DECIMAL_LIMIT) {
-            return zero(negative);
+            Binary1280Rounding.writeSpecial(low, 0, negative, 0);
+            return low;
         }
 
         int count = Math.min(PREFIX_DIGITS, scanned.last() - scanned.first() + 1);
@@ -156,23 +174,27 @@ final class Binary1280Decimal {
         boolean truncated = scanned.last() - scanned.first() + 1 > count;
         long[] upper = truncated ? increment(prefix) : prefix;
         int decimalScale = Math.toIntExact(exponent - count + 1);
-        Binary1280 low = null, high = null;
+        long[] high = new long[WORDS];
         for (int bits = INITIAL_BITS; bits <= 2 * INITIAL_BITS; bits *= 2) {
             Bounds bounds = scaleByTen(new Bounds(prefix, upper, 0), decimalScale, bits);
-            low = Binary1280Rounding.roundDyadic(false, bounds.low(), bounds.scale());
-            high = Binary1280Rounding.roundDyadic(false, bounds.high(), bounds.scale());
-            if (low.equals(high) || low.nextUp().equals(high)) {
+            Binary1280Rounding.roundDyadicInto(bounds.low(), bounds.scale(), low);
+            Binary1280Rounding.roundDyadicInto(bounds.high(), bounds.scale(), high);
+            if (Arrays.equals(low, high) || adjacent(low, high)) {
                 break;
             }
         }
-        if (!low.equals(high) && !low.nextUp().equals(high)) {
+        if (!Arrays.equals(low, high) && !adjacent(low, high)) {
             long[] power = powerOfFive(Math.abs(decimalScale));
-            low = roundExactEndpoint(prefix, decimalScale, power);
-            high = truncated ? roundExactEndpoint(upper, decimalScale, power) : low;
+            roundExactEndpoint(prefix, decimalScale, power, low);
+            if (truncated) {
+                roundExactEndpoint(upper, decimalScale, power, high);
+            } else {
+                high = low;
+            }
         }
-        Binary1280 result = low;
-        if (!low.equals(high)) {
-            Boundary boundary = midpoint(low, high);
+        long[] result = low;
+        if (!Arrays.equals(low, high)) {
+            Boundary boundary = roundingBoundary(dyadic(low), true);
             int comparison = -compareScaled(boundary.value(), -decimalScale, prefix);
             if (truncated && comparison <= 0) {
                 // 截断系数含非零尾部，两个前缀端点都是严格界。
@@ -184,7 +206,22 @@ final class Binary1280Decimal {
             }
             result = comparison < 0 || comparison == 0 && boundary.included() ? low : high;
         }
-        return negative ? result.negate() : result;
+        if (negative) {
+            result[WORDS - 1] |= Long.MIN_VALUE;
+        }
+        return result;
+    }
+
+    private static boolean adjacent(long[] low, long[] high) {
+        long carry = 1;
+        for (int i = 0; i < WORDS; i++) {
+            long word = low[i] + carry;
+            if (word != high[i]) {
+                return false;
+            }
+            carry = carry != 0 && word == 0 ? 1 : 0;
+        }
+        return true;
     }
 
     private static int compareText(String input, ScannedDecimal scanned, long exponent, Dyadic boundary) {
@@ -243,18 +280,21 @@ final class Binary1280Decimal {
         }
     }
 
-    private static Binary1280 roundExactEndpoint(long[] coefficient, int scale, long[] powerOfFive) {
+    private static void roundExactEndpoint(long[] coefficient, int scale, long[] powerOfFive, long[] out) {
         if (scale >= 0) {
-            return Binary1280Rounding.roundDyadic(false, multiply(coefficient, powerOfFive), scale);
+            Binary1280Rounding.roundDyadicInto(multiply(coefficient, powerOfFive), scale, out);
+            return;
         }
         int difference = bitLength(coefficient) - bitLength(powerOfFive);
         long exponent = scale + (long) difference
                 - (compareDyadic(coefficient, -difference, powerOfFive) < 0 ? 1 : 0);
         if (exponent > EMAX) {
-            return Binary1280.POSITIVE_INFINITY;
+            Binary1280Rounding.writeSpecial(out, 0, false, EXPONENT_MASK);
+            return;
         }
         if (exponent < QMIN - 1L) {
-            return Binary1280.ZERO;
+            Binary1280Rounding.writeSpecial(out, 0, false, 0);
+            return;
         }
         long quantum = Math.max(exponent - FRACTION_BITS, QMIN);
         int alignment = Math.toIntExact(scale - quantum);
@@ -262,11 +302,13 @@ final class Binary1280Decimal {
         long[] numerator = alignment >= 0 ? left(coefficient, alignment) : coefficient;
         Division division = divide(numerator, denominator);
         int half = compareDyadic(division.remainder(), 1, denominator);
-        return Binary1280Rounding.packRounded(false, Arrays.copyOf(division.quotient(), WORDS), quantum,
+        Arrays.fill(out, 0);
+        System.arraycopy(division.quotient(), 0, out, 0, division.quotient().length);
+        Binary1280Rounding.packRoundedInto(false, out, 0, quantum,
                 half > 0 || half == 0 && bit(division.quotient(), 0));
     }
 
-    static String format(Binary1280 value, boolean scientific) {
+    static String format(Binary<?> value, boolean scientific) {
         if (!value.isFinite() || value.isZero()) {
             return special(value, scientific, -1);
         }
@@ -281,7 +323,7 @@ final class Binary1280Decimal {
         return plainFixed(value.signBit(), digits, Math.max(decimal.scale(), 0), fraction);
     }
 
-    static String format(Binary1280 value, boolean scientific, int fractionDigits) {
+    static String format(Binary<?> value, boolean scientific, int fractionDigits) {
         if (fractionDigits < 0) {
             throw new IllegalArgumentException("fractionDigits must not be negative");
         }
@@ -331,7 +373,7 @@ final class Binary1280Decimal {
         return negative ? "-" : "";
     }
 
-    private static String special(Binary1280 value, boolean scientific, int fractionDigits) {
+    private static String special(Binary<?> value, boolean scientific, int fractionDigits) {
         if (value.isNaN()) {
             return "NaN";
         }
@@ -361,27 +403,37 @@ final class Binary1280Decimal {
     private record Bounds(long[] low, long[] high, long scale) {
     }
 
-    private static Dyadic dyadic(Binary1280 value) {
-        return new Dyadic(trim(magnitude(value)), value.scaleExponent());
+    private static Dyadic dyadic(Binary<?> value) {
+        long[] words = new long[WORDS];
+        for (int i = 0; i < WORDS; i++) {
+            words[i] = value.getSignificandLong(WORDS - 1 - i);
+        }
+        return new Dyadic(trim(words), value.scaleExponent());
     }
 
-    private static boolean even(Binary1280 value) {
-        return !value.isFinite() || (value.getSignificandLong(WORDS - 1) & 1) == 0;
+    private static Dyadic dyadic(long[] raw) {
+        long[] words = raw.clone();
+        int encoded = (int) (words[WORDS - 1] >>> TOP_FRACTION_BITS) & EXPONENT_MASK;
+        words[WORDS - 1] = (words[WORDS - 1] & FRACTION_MASK) | (encoded == 0 ? 0 : HIDDEN_BIT);
+        return new Dyadic(trim(words), encoded == 0 ? QMIN : encoded - (long) BIAS - FRACTION_BITS);
     }
 
-    private static Boundary midpoint(Binary1280 lower, Binary1280 upper) {
-        Dyadic a = dyadic(lower);
-        Dyadic b = upper.isInfinite() ? new Dyadic(ONE, EMAX + 1L) : dyadic(upper);
-        long scale = Math.min(a.scale(), b.scale());
-        long[] sum = add(shift(a.magnitude(), a.scale() - scale), shift(b.magnitude(), b.scale() - scale));
-        return new Boundary(new Dyadic(sum, scale - 1), even(lower));
+    /** The predecessor of a normal power of two above MIN_NORMAL is only half an ulp away. */
+    private static Boundary roundingBoundary(Dyadic value, boolean upper) {
+        long[] magnitude = value.magnitude();
+        boolean even = !bit(magnitude, 0);
+        int distance = !upper && value.scale() > QMIN && magnitude.length == WORDS
+                && magnitude[WORDS - 1] == HIDDEN_BIT
+                && !anyLow(magnitude, (WORDS - 1) * 64L) ? 2 : 1;
+        long[] centered = left(magnitude, distance);
+        long[] endpoint = upper ? increment(centered) : subtract(centered, ONE);
+        return new Boundary(new Dyadic(endpoint, value.scale() - distance), upper ? even : !even);
     }
 
-    private static Decimal shortest(Binary1280 value) {
-        Binary1280 positive = value.signBit() ? value.negate() : value;
-        Dyadic source = dyadic(positive);
-        Boundary lower = midpoint(positive.nextDown(), positive);
-        Boundary upper = midpoint(positive, positive.nextUp());
+    private static Decimal shortest(Binary<?> value) {
+        Dyadic source = dyadic(value);
+        Boundary lower = roundingBoundary(source, false);
+        Boundary upper = roundingBoundary(source, true);
         int exponent = decimalExponent(source);
         int left = 1, right = MAX_ROUND_TRIP_DIGITS;
         while (left < right) {

@@ -16,6 +16,7 @@ import static love.crysh.long2.binaries.binary1280.Binary1280Reference.fromRaw;
 import static love.crysh.long2.binaries.binary1280.Binary1280Reference.normal;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class Binary1280DivisionTest {
     private static final BigInteger HIDDEN = ONE.shiftLeft(1251);
@@ -123,7 +124,14 @@ class Binary1280DivisionTest {
     }
 
     private static void assertRoundedDivision(Binary1280 a, Binary1280 b) {
-        assertArrayEquals(Binary1280Reference.divide(a, b).toBytes(), a.divide(b).toBytes());
+        byte[] expected = Binary1280Reference.divide(a, b).toBytes();
+        assertArrayEquals(expected, a.divide(b).toBytes());
+        MutableBinary1280 left = MutableBinary1280.of(a), right = MutableBinary1280.of(b);
+        assertArrayEquals(expected, left.divide(right).toBytes());
+        assertArrayEquals(a.toBytes(), left.toBytes());
+        assertSame(left, left.divideAssign(right));
+        assertArrayEquals(expected, left.toBytes());
+        assertArrayEquals(b.toBytes(), right.toBytes());
     }
 
     private static void assertIntegerDivision(BigInteger numerator, BigInteger divisor, int padding) {

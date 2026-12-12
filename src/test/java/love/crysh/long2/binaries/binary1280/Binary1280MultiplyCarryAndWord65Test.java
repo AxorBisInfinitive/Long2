@@ -114,5 +114,8 @@ class Binary1280MultiplyCarryAndWord65Test {
     private static void assertBoth(Binary1280 expected, Binary1280 a, Binary1280 b) {
         assertArrayEquals(expected.toBytes(), a.multiply(b).toBytes());
         assertArrayEquals(expected.toBytes(), b.multiply(a).toBytes());
+        MutableBinary1280 x = MutableBinary1280.of(a), y = MutableBinary1280.of(b);
+        assertArrayEquals(expected.toBytes(), x.multiplyAssign(y).toBytes());
+        assertArrayEquals(expected.toBytes(), y.multiplyAssign(x.set(a)).toBytes());
     }
 }

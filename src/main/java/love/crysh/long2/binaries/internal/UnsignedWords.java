@@ -499,6 +499,23 @@ public final class UnsignedWords {
         for (int i = 0; i < length; i++) {
             long word = divisor[i];
             long low = estimate * word, high = Math.unsignedMultiplyHigh(estimate, word);
+            long product = low + borrow;
+            high += Long.compareUnsigned(product, low) < 0 ? 1 : 0;
+            long current = dividend[offset + i];
+            dividend[offset + i] = current - product;
+            borrow = high + (Long.compareUnsigned(current, product) < 0 ? 1 : 0);
+        }
+        long top = dividend[offset + length];
+        dividend[offset + length] = top - borrow;
+        return Long.compareUnsigned(top, borrow) < 0;
+    }
+
+    private static boolean subtractProductWide(long[] dividend, int offset, long[] divisor,
+            int divisorOffset, long estimate, int length) {
+        long borrow = 0;
+        for (int i = 0; i < length; i++) {
+            long word = divisor[divisorOffset + i];
+            long low = estimate * word, high = Math.unsignedMultiplyHigh(estimate, word);
             long current = dividend[offset + i];
             long difference = current - low;
             dividend[offset + i] = difference - borrow;
@@ -517,9 +534,338 @@ public final class UnsignedWords {
             long current = dividend[offset + i];
             long sum = current + divisor[i], result = sum + carry;
             dividend[offset + i] = result;
+            carry = Long.compareUnsigned(sum, current) < 0 || Long.compareUnsigned(result, sum) < 0 ? 1 : 0;
+        }
+        dividend[offset + length] += carry;
+    }
+
+    private static void addBackWide(long[] dividend, int offset, long[] divisor, int divisorOffset, int length) {
+        long carry = 0;
+        for (int i = 0; i < length; i++) {
+            long current = dividend[offset + i];
+            long sum = current + divisor[divisorOffset + i], result = sum + carry;
+            dividend[offset + i] = result;
             carry = Long.compareUnsigned(sum, current) < 0 || Long.compareUnsigned(result, sum) < 0 ? 1L : 0L;
         }
         dividend[offset + length] += carry;
+    }
+
+    /**
+     * Writes the remainder in the first divisor-sized portion of {@code dividend}, and returns
+     * the low quotient word. A nonnegative quotient offset also writes the full quotient.
+     * All active workspace ranges are disjoint from the input ranges and each other. For wide
+     * paths, normalized needs {@code divisorGroups} words; other paths ignore that offset.
+     * See {@link #divideLongWorkspace(int, int, boolean)} for the combined scratch size.
+     * A full-quotient caller clears any high words beyond the written groups. The numerator
+     * and denominator lengths are in bits, and denominatorBits is positive. digitWork is needed
+     * only for DIGIT_WIDE, with room for the normalized numerator, its guard, and the divisor.
+     */
+    public static long divideInto(long[] w, int numerator, int numeratorBits, int numeratorShift,
+            int denominator, int denominatorBits, int dividend, int normalized, int quotient, int[] digitWork) {
+        int groups = (denominatorBits + 63) >>> 6;
+        int distance = numeratorBits == 0 ? -1 : numeratorBits + numeratorShift - denominatorBits;
+        int numeratorGroups = (numeratorBits + 63) >>> 6;
+        if (distance == 0) {
+            writeShifted(w, numerator, numeratorGroups, numeratorShift, dividend, groups);
+            int order = 0;
+            for (int i = groups - 1; i >= 0 && order == 0; i--) {
+                order = Long.compareUnsigned(w[dividend + i], w[denominator + i]);
+            }
+            if (order == 0) {
+                Arrays.fill(w, dividend, dividend + groups, 0);
+                if (quotient >= 0) {
+                    w[quotient] = 1;
+                }
+                return 1;
+            }
+            if (order < 0) {
+                if (quotient >= 0) {
+                    w[quotient] = 0;
+                }
+                return 0;
+            }
+            if (quotient < 0) {
+                long borrow = 0;
+                for (int i = 0; i < groups; i++) {
+                    long x = w[dividend + i], y = w[denominator + i];
+                    long difference = x - y;
+                    w[dividend + i] = difference - borrow;
+                    borrow = Long.compareUnsigned(x, y) < 0 || Long.compareUnsigned(difference, borrow) < 0 ? 1 : 0;
+                }
+                return 1;
+            }
+        }
+        int quotientGroups = distance < 0 ? 0 : (distance >>> 6) + 1;
+        if (distance < 0) {
+            writeShifted(w, numerator, numeratorGroups, numeratorShift, dividend, groups);
+            if (quotient >= 0) {
+                w[quotient] = 0;
+            }
+            return 0;
+        }
+        return switch (divisionPath(denominatorBits, distance, quotient >= 0)) {
+            case DIGIT -> divideDigitInto(w, numerator, numeratorGroups, numeratorShift, w[denominator],
+                    numeratorBits + numeratorShift, dividend, quotient, quotientGroups);
+            case DIGIT_WIDE -> divideDigitsInto(w, numerator, numeratorGroups, numeratorShift,
+                    denominator, denominatorBits, distance, dividend, quotient, quotientGroups, digitWork);
+            case WORD -> divideWordInto(w, numerator, numeratorGroups, numeratorShift, w[denominator],
+                    denominatorBits, dividend, quotient, quotientGroups);
+            case TEN -> divideWideInto(w, numerator, numeratorGroups, numeratorShift, denominator,
+                    dividend, normalized, quotient, 10, 10, 24, 20);
+            case TWENTY -> divideWideInto(w, numerator, numeratorGroups, numeratorShift, denominator,
+                    dividend, normalized, quotient, 20, 20, 28, 40);
+            case WIDE -> divideWideInto(w, numerator, numeratorGroups, numeratorShift, denominator,
+                    dividend, normalized, quotient, quotientGroups, groups, groups * Long.SIZE - denominatorBits,
+                    quotientGroups + groups + 1);
+        };
+    }
+
+    enum DivisionPath { DIGIT, DIGIT_WIDE, WORD, TEN, TWENTY, WIDE }
+
+    /** The caller has ruled out the smaller/equal fast exits. Mirrors divide and remainder. */
+    static DivisionPath divisionPath(int denominatorBits, int distance, boolean fullQuotient) {
+        if (denominatorBits == 616 && (distance == 615 || distance == 616)) {
+            return DivisionPath.TEN;
+        }
+        if (fullQuotient && denominatorBits == 1252 && (distance == 1251 || distance == 1252)) {
+            return DivisionPath.TWENTY;
+        }
+        if (denominatorBits > 64 && distance > 0) {
+            return DivisionPath.WIDE;
+        }
+        if (fullQuotient && denominatorBits > 32 && denominatorBits <= 64 && distance >= 64) {
+            return DivisionPath.WORD;
+        }
+        return denominatorBits <= 32 ? DivisionPath.DIGIT : DivisionPath.DIGIT_WIDE;
+    }
+
+    /**
+     * Words for the dividend (including the remainder), followed by the normalized divisor if
+     * needed. Pass a negative distance for a smaller/equal-operand exit already decided by comparison.
+     */
+    public static int divideLongWorkspace(int denominatorBits, int distance, boolean fullQuotient) {
+        int groups = (denominatorBits + 63) >>> 6;
+        if (distance < 0 || distance == 0 && !fullQuotient) {
+            return groups;
+        }
+        return switch (divisionPath(denominatorBits, distance, fullQuotient)) {
+            case TEN -> 20 + 10;
+            case TWENTY -> 40 + 20;
+            case WIDE -> (distance >>> 6) + 1 + 2 * groups + 1;
+            default -> groups;
+        };
+    }
+
+    /** Scratch for a possible 32-bit normalization path; zero for other shapes. */
+    public static int divideDigitWorkspace(int denominatorBits, int distance, boolean fullQuotient) {
+        return distance >= 0 && (distance != 0 || fullQuotient)
+                && divisionPath(denominatorBits, distance, fullQuotient) == DivisionPath.DIGIT_WIDE
+                ? ((denominatorBits + distance + 31) >>> 5) + 1 + ((denominatorBits + 31) >>> 5)
+                : 0;
+    }
+
+    private static long divideWideInto(long[] w, int numerator, int numeratorGroups, int numeratorShift,
+            int denominator, int dividend, int normalized, int quotient, int quotientGroups,
+            int groups, int shift, int capacity) {
+        writeShifted(w, denominator, groups, shift, normalized, groups);
+        writeShifted(w, numerator, numeratorGroups, numeratorShift + shift, dividend, capacity);
+        long estimate = divideNormalizedInto(w, dividend, normalized, quotient, quotientGroups, groups);
+        if (shift != 0) {
+            for (int i = 0; i < groups - 1; i++) {
+                int at = dividend + i;
+                w[at] = (w[at] >>> shift) | (w[at + 1] << (64 - shift));
+            }
+            w[dividend + groups - 1] >>>= shift;
+        }
+        return estimate;
+    }
+
+    private static long divideDigitInto(long[] w, int numerator, int groups, int shift, long divisor,
+            int bits, int dividend, int quotient, int quotientGroups) {
+        int digits = (bits + 31) >>> 5;
+        long reciprocal = Long.divideUnsigned(-1L, divisor);
+        long remainder = 0, quotientWord = 0;
+        for (int i = digits - 1; i >= 0; i--) {
+            long pair = (remainder << 32) | shiftedDigit(w, numerator, groups, i, shift);
+            long current = Math.unsignedMultiplyHigh(pair, reciprocal);
+            remainder = pair - current * divisor;
+            if (remainder >= divisor) {
+                current++;
+                remainder -= divisor;
+            }
+            quotientWord = writeQuotientDigit(w, quotient, quotientGroups, i, current, quotientWord);
+        }
+        w[dividend] = remainder;
+        return quotientWord;
+    }
+
+    private static long divideWordInto(long[] w, int numerator, int numeratorGroups, int numeratorShift, long divisor,
+            int denominatorBits, int dividend, int quotient, int quotientGroups) {
+        int shift = 64 - denominatorBits, combinedShift = numeratorShift + shift;
+        long normalized = divisor << shift, reciprocal = wideReciprocal(normalized);
+        long remainder = shiftedRangeWord(w, numerator, numeratorGroups, quotientGroups, combinedShift);
+        long estimate = 0;
+        for (int i = quotientGroups - 1; i >= 0; i--) {
+            long next = shiftedRangeWord(w, numerator, numeratorGroups, i, combinedShift);
+            long product = remainder * reciprocal, fraction = product + next;
+            long carry = Long.compareUnsigned(fraction, product) < 0 ? 1L : 0L;
+            estimate = Math.unsignedMultiplyHigh(remainder, reciprocal) + remainder + carry + 1;
+            remainder = next - estimate * normalized;
+            if (Long.compareUnsigned(remainder, fraction) > 0) {
+                estimate--;
+                remainder += normalized;
+            }
+            if (Long.compareUnsigned(remainder, normalized) >= 0) {
+                estimate++;
+                remainder -= normalized;
+            }
+            w[quotient + i] = estimate;
+        }
+        w[dividend] = remainder >>> shift;
+        return estimate;
+    }
+
+    private static long divideDigitsInto(long[] w, int numerator, int numeratorGroups, int numeratorShift,
+            int denominator, int denominatorBits, int distance, int dividend, int quotient, int quotientGroups,
+            int[] digits) {
+        int n = (denominatorBits + distance + 31) >>> 5, d = (denominatorBits + 31) >>> 5;
+        int divisor = n + 1, shift = d * 32 - denominatorBits;
+        for (int i = 0; i <= n; i++) {
+            digits[i] = (int) shiftedDigit(w, numerator, numeratorGroups, i, numeratorShift + shift);
+        }
+        for (int i = 0; i < d; i++) {
+            digits[divisor + i] = (int) shiftedDigit(w, denominator, (denominatorBits + 63) >>> 6, i, shift);
+        }
+        long top = digits[divisor + d - 1] & DIGIT_MASK, second = digits[divisor + d - 2] & DIGIT_MASK;
+        long reciprocal = Long.divideUnsigned(-1L, top), quotientWord = 0;
+        for (int j = n - d; j >= 0; j--) {
+            long high = digits[j + d] & DIGIT_MASK, next = digits[j + d - 1] & DIGIT_MASK;
+            long estimate, residual;
+            if (high == top) {
+                estimate = DIGIT_MASK;
+                residual = next + top;
+            } else {
+                long pair = (high << 32) | next;
+                estimate = Math.unsignedMultiplyHigh(pair, reciprocal);
+                residual = pair - estimate * top;
+                if (residual >= top) {
+                    estimate++;
+                    residual -= top;
+                }
+            }
+            long lower = digits[j + d - 2] & DIGIT_MASK;
+            while (residual < DIGIT_BASE && Long.compareUnsigned(estimate * second, (residual << 32) | lower) > 0) {
+                estimate--;
+                residual += top;
+            }
+            if (estimate != 0 && subtractDigits(digits, j, divisor, d, estimate)) {
+                estimate--;
+                long carry = 0;
+                for (int i = 0; i < d; i++) {
+                    long sum = (digits[j + i] & DIGIT_MASK) + (digits[divisor + i] & DIGIT_MASK) + carry;
+                    digits[j + i] = (int) sum;
+                    carry = sum >>> 32;
+                }
+                digits[j + d] += (int) carry;
+            }
+            quotientWord = writeQuotientDigit(w, quotient, quotientGroups, j, estimate, quotientWord);
+        }
+        for (int i = 0; i < d; i += 2) {
+            long word = remainderDigit(digits, d, i, shift);
+            if (i + 1 < d) {
+                word |= remainderDigit(digits, d, i + 1, shift) << 32;
+            }
+            w[dividend + (i >>> 1)] = word;
+        }
+        return quotientWord;
+    }
+
+    private static boolean subtractDigits(int[] words, int offset, int divisor, int length, long estimate) {
+        if (length == 20) {
+            return subtractProduct20(words, offset, words, divisor, estimate);
+        }
+        long borrow = 0;
+        for (int i = 0; i < length; i++) {
+            long product = estimate * (words[divisor + i] & DIGIT_MASK);
+            long difference = (words[offset + i] & DIGIT_MASK) - (product & DIGIT_MASK) - borrow;
+            words[offset + i] = (int) difference;
+            borrow = (product >>> 32) - (difference >> 32);
+        }
+        long high = words[offset + length] & DIGIT_MASK;
+        words[offset + length] = (int) (high - borrow);
+        return high < borrow;
+    }
+
+    private static long remainderDigit(int[] digits, int length, int index, int shift) {
+        long value = (digits[index] & DIGIT_MASK) >>> shift;
+        if (shift != 0 && index + 1 < length) {
+            value |= (long) digits[index + 1] << (32 - shift);
+        }
+        return value & DIGIT_MASK;
+    }
+
+    // The loops visit digits high to low; commit a word only when its low half is known.
+    private static long writeQuotientDigit(long[] w, int quotient, int groups, int index, long digit, long word) {
+        if ((index & 1) != 0) {
+            return digit << 32;
+        }
+        word |= digit;
+        if (quotient >= 0 && (index >>> 1) < groups) {
+            w[quotient + (index >>> 1)] = word;
+        }
+        return word;
+    }
+
+    private static long shiftedDigit(long[] words, int offset, int length, int digit, int shift) {
+        return (shiftedRangeWord(words, offset, length, digit >>> 1, shift) >>> ((digit & 1) * 32)) & DIGIT_MASK;
+    }
+
+    private static long shiftedRangeWord(long[] words, int offset, int length, int index, int shift) {
+        int group = index - (shift >>> 6), bits = shift & 63;
+        long word = group >= 0 && group < length ? words[offset + group] : 0;
+        long lower = bits != 0 && group > 0 && group <= length ? words[offset + group - 1] >>> (64 - bits) : 0;
+        return (word << bits) | lower;
+    }
+
+    private static long divideNormalizedInto(long[] w, int dividend, int normalized,
+            int quotient, int quotientGroups, int groups) {
+        long top = w[normalized + groups - 1], second = groups == 1 ? 0 : w[normalized + groups - 2];
+        long reciprocal = wideReciprocal(top);
+        long estimate = 0;
+        for (int j = quotientGroups - 1; j >= 0; j--) {
+            int at = dividend + j;
+            estimate = trialQuotient(w[at + groups], w[at + groups - 1],
+                    groups == 1 ? 0 : w[at + groups - 2], top, second, reciprocal);
+            if (estimate != 0 && subtractProductWide(w, at, w, normalized, estimate, groups)) {
+                estimate--;
+                addBackWide(w, at, w, normalized, groups);
+            }
+            if (quotient >= 0) {
+                w[quotient + j] = estimate;
+            }
+        }
+        return estimate;
+    }
+
+    private static void writeShifted(long[] w, int source, int length, int shift, int target, int capacity) {
+        int whole = shift >>> 6, bits = shift & 63;
+        int leading = Math.min(whole, capacity);
+        Arrays.fill(w, target, target + leading, 0);
+        int count = Math.min(length, capacity - leading);
+        if (bits == 0) {
+            System.arraycopy(w, source, w, target + leading, count);
+        } else {
+            long carry = 0;
+            for (int i = 0; i < count; i++) {
+                long word = w[source + i];
+                w[target + leading + i] = (word << bits) | carry;
+                carry = word >>> (64 - bits);
+            }
+            if (leading + count < capacity) {
+                w[target + leading + count++] = carry;
+            }
+        }
+        Arrays.fill(w, target + leading + count, target + capacity, 0);
     }
 
     /** 规范化后最高除数组至少为 2^31，各轮以高两组估商，再用完整乘减恢复小于除数的余数。 */
@@ -702,6 +1048,37 @@ public final class UnsignedWords {
             }
         }
 
+        long high = dividend[end] & DIGIT_MASK;
+        dividend[end] = (int) (high - highBorrow);
+        return high < highBorrow;
+    }
+
+    private static boolean subtractProduct20(int[] dividend, int offset, int[] divisor, int divisorOffset, long estimate) {
+        int middle = offset + 10, end = offset + 20;
+        long lowBorrow = 0, highBorrow = 0;
+        for (int i = 0; i < 10; i++) {
+            long lowProduct = estimate * (divisor[divisorOffset + i] & DIGIT_MASK);
+            long highProduct = estimate * (divisor[divisorOffset + i + 10] & DIGIT_MASK);
+            long low = (dividend[offset + i] & DIGIT_MASK) - (lowProduct & DIGIT_MASK) - lowBorrow;
+            long high = (dividend[middle + i] & DIGIT_MASK) - (highProduct & DIGIT_MASK) - highBorrow;
+            dividend[offset + i] = (int) low;
+            dividend[middle + i] = (int) high;
+            lowBorrow = (lowProduct >>> 32) - (low >> 32);
+            highBorrow = (highProduct >>> 32) - (high >> 32);
+        }
+        long difference = (dividend[middle] & DIGIT_MASK) - lowBorrow;
+        dividend[middle] = (int) difference;
+        if (difference < 0) {
+            int i = middle + 1;
+            for (; i < end; i++) {
+                if (dividend[i]-- != 0) {
+                    break;
+                }
+            }
+            if (i == end) {
+                highBorrow++;
+            }
+        }
         long high = dividend[end] & DIGIT_MASK;
         dividend[end] = (int) (high - highBorrow);
         return high < highBorrow;
