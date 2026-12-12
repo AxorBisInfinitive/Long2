@@ -7,6 +7,7 @@ import love.crysh.long2.binaries.binary1280.MutableBinary1280;
 import love.crysh.long2.binaries.binary256.Binary256;
 import love.crysh.long2.binaries.binary640.Binary640;
 import love.crysh.long2.ints.Int1024;
+import love.crysh.long2.ints.Int128;
 import love.crysh.long2.ints.Int256;
 import love.crysh.long2.ints.Int512;
 
@@ -15,7 +16,7 @@ import love.crysh.long2.ints.Int512;
  * 具体类型重载保留结果类型，{@code Binary<?>} 和 {@code Int<?>} 重载根据操作数的实际类型分派。
  *
  * <p>支持 {@link Binary256}、{@link Binary640}、{@link Binary1280}、{@link MutableBinary1280}、
- * {@link Int256}、{@link Int512} 和 {@link Int1024}。
+ * {@link Int128}、{@link Int256}、{@link Int512} 和 {@link Int1024}。
  * 多操作数函数要求各操作数的具体类型相同。
  * 所有重载的引用参数为 null 时抛出 {@link NullPointerException}。
  * 接口类型重载在操作数类型不受支持或不一致时抛出 {@link IllegalArgumentException}。
@@ -176,6 +177,10 @@ public final class MathCore {
         return Int256.abs(value);
     }
 
+    public static Int128 abs(Int128 value) {
+        return Int128.abs(value);
+    }
+
     public static Int512 abs(Int512 value) {
         return Int512.abs(value);
     }
@@ -188,6 +193,7 @@ public final class MathCore {
     public static Int<?> abs(Int<?> value) {
         Objects.requireNonNull(value, "value");
         return switch (value) {
+            case Int128 v -> abs(v);
             case Int256 v -> abs(v);
             case Int512 v -> abs(v);
             case Int1024 v -> abs(v);
@@ -197,6 +203,10 @@ public final class MathCore {
 
     public static Int256 max(Int256 a, Int256 b) {
         return Int256.max(a, b);
+    }
+
+    public static Int128 max(Int128 a, Int128 b) {
+        return Int128.max(a, b);
     }
 
     public static Int512 max(Int512 a, Int512 b) {
@@ -216,6 +226,7 @@ public final class MathCore {
                     + a.getClass().getName() + ", " + b.getClass().getName());
         }
         return switch (a) {
+            case Int128 v -> max(v, (Int128) b);
             case Int256 v -> max(v, (Int256) b);
             case Int512 v -> max(v, (Int512) b);
             case Int1024 v -> max(v, (Int1024) b);
@@ -225,6 +236,10 @@ public final class MathCore {
 
     public static Int256 min(Int256 a, Int256 b) {
         return Int256.min(a, b);
+    }
+
+    public static Int128 min(Int128 a, Int128 b) {
+        return Int128.min(a, b);
     }
 
     public static Int512 min(Int512 a, Int512 b) {
@@ -244,6 +259,7 @@ public final class MathCore {
                     + a.getClass().getName() + ", " + b.getClass().getName());
         }
         return switch (a) {
+            case Int128 v -> min(v, (Int128) b);
             case Int256 v -> min(v, (Int256) b);
             case Int512 v -> min(v, (Int512) b);
             case Int1024 v -> min(v, (Int1024) b);

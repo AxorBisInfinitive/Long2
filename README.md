@@ -25,7 +25,7 @@ Int256 max = MathCore.max(a, b);
 
 实现类实现了这些接口，详见：
 
-- [Int256](src/main/java/love/crysh/long2/ints/Int256.java) / [Int512](src/main/java/love/crysh/long2/ints/Int512.java) / [Int1024](src/main/java/love/crysh/long2/ints/Int1024.java)
+- [Int128](src/main/java/love/crysh/long2/ints/Int128.java) / [Int256](src/main/java/love/crysh/long2/ints/Int256.java) / [Int512](src/main/java/love/crysh/long2/ints/Int512.java) / [Int1024](src/main/java/love/crysh/long2/ints/Int1024.java)
 - [Binary256](src/main/java/love/crysh/long2/binaries/binary256/Binary256.java) / [Binary640](src/main/java/love/crysh/long2/binaries/binary640/Binary640.java) / [Binary1280](src/main/java/love/crysh/long2/binaries/binary1280/Binary1280.java)
 - [MutableBinary1280](src/main/java/love/crysh/long2/binaries/binary1280/MutableBinary1280.java)
 
