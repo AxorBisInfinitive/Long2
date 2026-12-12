@@ -12,11 +12,13 @@ class BinaryMathContractTest extends ProcessorTestSupport {
     void acceptsConcreteStaticSignatures() throws IOException {
         assertCompiles("""
                 class Target implements love.crysh.long2.BinaryMath {
-                    public static Target fma(Target a, Target b, Target c) { return a; }
-                    public static Target sqrt(Target value) { return value; }
-                    public static Target scalb(Target value, long scaleFactor) { return value; }
-                    public static Target ieeeRemainder(Target dividend, Target divisor) { return dividend; }
-                    public static Target abs(Target value) { return value; }
+                    public static Target fma(love.crysh.long2.Binary<?> a,
+                            love.crysh.long2.Binary<?> b, love.crysh.long2.Binary<?> c) { return null; }
+                    public static Target sqrt(love.crysh.long2.Binary<?> value) { return null; }
+                    public static Target scalb(love.crysh.long2.Binary<?> value, long scaleFactor) { return null; }
+                    public static Target ieeeRemainder(love.crysh.long2.Binary<?> dividend,
+                            love.crysh.long2.Binary<?> divisor) { return null; }
+                    public static Target abs(love.crysh.long2.Binary<?> value) { return null; }
                 }
                 """);
     }

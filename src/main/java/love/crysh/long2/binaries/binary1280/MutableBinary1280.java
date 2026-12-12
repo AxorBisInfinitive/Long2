@@ -6,6 +6,7 @@ import love.crysh.long2.Binary;
 import love.crysh.long2.BinaryMath;
 import love.crysh.long2.Int;
 import love.crysh.long2.MutableBinary;
+import love.crysh.long2.binaries.internal.BinaryComparison;
 
 import static love.crysh.long2.binaries.binary1280.Binary1280Encoding.*;
 
@@ -448,9 +449,19 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     }
 
     @Override
+    public <U extends Object & Binary<?>> MutableBinary1280 add(U other) {
+        return add(compatibleOperand(other));
+    }
+
+    @Override
     public MutableBinary1280 subtract(MutableBinary1280 other) {
         Objects.requireNonNull(other);
         return MutableBinary1280Arithmetic.add(this, other, true);
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> MutableBinary1280 subtract(U other) {
+        return subtract(compatibleOperand(other));
     }
 
     @Override
@@ -460,15 +471,42 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     }
 
     @Override
+    public <U extends Object & Binary<?>> MutableBinary1280 multiply(U other) {
+        return multiply(compatibleOperand(other));
+    }
+
+    @Override
     public MutableBinary1280 divide(MutableBinary1280 other) {
         Objects.requireNonNull(other);
         return MutableBinary1280Arithmetic.divide(this, other);
     }
 
     @Override
+    public <U extends Object & Binary<?>> MutableBinary1280 divide(U other) {
+        return divide(compatibleOperand(other));
+    }
+
+    @Override
     public MutableBinary1280 remainder(MutableBinary1280 other) {
         Objects.requireNonNull(other);
         return MutableBinary1280Arithmetic.remainder(this, other, false);
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> MutableBinary1280 remainder(U other) {
+        return remainder(compatibleOperand(other));
+    }
+
+    private static void requireCompatibleFormat(Binary<?> value) {
+        Objects.requireNonNull(value);
+        if (!FORMAT.equals(value.format())) {
+            throw new IllegalArgumentException("Binary formats must match");
+        }
+    }
+
+    private static MutableBinary1280 compatibleOperand(Binary<?> value) {
+        requireCompatibleFormat(value);
+        return value instanceof MutableBinary1280 mutable ? mutable : MutableBinary1280.of(value);
     }
 
     @Override
@@ -499,10 +537,24 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     }
 
     @Override
+    public MutableBinary1280 addAssign(Binary<?> other) {
+        checkMutationAllowed();
+        requireCompatibleFormat(other);
+        return addAssign(compatibleOperand(other));
+    }
+
+    @Override
     public MutableBinary1280 subtractAssign(MutableBinary1280 other) {
         checkMutationAllowed();
         Objects.requireNonNull(other);
         return MutableBinary1280Arithmetic.addAssign(this, other, true);
+    }
+
+    @Override
+    public MutableBinary1280 subtractAssign(Binary<?> other) {
+        checkMutationAllowed();
+        requireCompatibleFormat(other);
+        return subtractAssign(compatibleOperand(other));
     }
 
     @Override
@@ -513,10 +565,24 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     }
 
     @Override
+    public MutableBinary1280 multiplyAssign(Binary<?> other) {
+        checkMutationAllowed();
+        requireCompatibleFormat(other);
+        return multiplyAssign(compatibleOperand(other));
+    }
+
+    @Override
     public MutableBinary1280 divideAssign(MutableBinary1280 other) {
         checkMutationAllowed();
         Objects.requireNonNull(other);
         return MutableBinary1280Arithmetic.divideAssign(this, other);
+    }
+
+    @Override
+    public MutableBinary1280 divideAssign(Binary<?> other) {
+        checkMutationAllowed();
+        requireCompatibleFormat(other);
+        return divideAssign(compatibleOperand(other));
     }
 
     @Override
@@ -527,10 +593,24 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     }
 
     @Override
+    public MutableBinary1280 remainderAssign(Binary<?> other) {
+        checkMutationAllowed();
+        requireCompatibleFormat(other);
+        return remainderAssign(compatibleOperand(other));
+    }
+
+    @Override
     public MutableBinary1280 ieeeRemainderAssign(MutableBinary1280 other) {
         checkMutationAllowed();
         Objects.requireNonNull(other);
         return MutableBinary1280Arithmetic.remainderAssign(this, other, true);
+    }
+
+    @Override
+    public MutableBinary1280 ieeeRemainderAssign(Binary<?> other) {
+        checkMutationAllowed();
+        requireCompatibleFormat(other);
+        return ieeeRemainderAssign(compatibleOperand(other));
     }
 
     @Override
@@ -539,6 +619,16 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
         Objects.requireNonNull(multiplier);
         Objects.requireNonNull(addend);
         return MutableBinary1280Arithmetic.fmaAssign(this, multiplier, addend);
+    }
+
+    @Override
+    public MutableBinary1280 fmaAssign(Binary<?> multiplier, Binary<?> addend) {
+        checkMutationAllowed();
+        Objects.requireNonNull(multiplier);
+        Objects.requireNonNull(addend);
+        requireCompatibleFormat(multiplier);
+        requireCompatibleFormat(addend);
+        return fmaAssign(compatibleOperand(multiplier), compatibleOperand(addend));
     }
 
     @Override
@@ -585,10 +675,33 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
         return MutableBinary1280Arithmetic.fma(multiplicand, multiplier, addend);
     }
 
+    public static MutableBinary1280 fma(
+            Binary<?> multiplicand, Binary<?> multiplier, Binary<?> addend) {
+        Objects.requireNonNull(multiplicand);
+        Objects.requireNonNull(multiplier);
+        Objects.requireNonNull(addend);
+        requireCompatibleFormat(multiplicand);
+        requireCompatibleFormat(multiplier);
+        requireCompatibleFormat(addend);
+        return MutableBinary1280Arithmetic.fma(
+                compatibleOperand(multiplicand),
+                compatibleOperand(multiplier),
+                compatibleOperand(addend));
+    }
+
     public static MutableBinary1280 ieeeRemainder(MutableBinary1280 dividend, MutableBinary1280 divisor) {
         Objects.requireNonNull(dividend);
         Objects.requireNonNull(divisor);
         return MutableBinary1280Arithmetic.remainder(dividend, divisor, true);
+    }
+
+    public static MutableBinary1280 ieeeRemainder(Binary<?> dividend, Binary<?> divisor) {
+        Objects.requireNonNull(dividend);
+        Objects.requireNonNull(divisor);
+        requireCompatibleFormat(dividend);
+        requireCompatibleFormat(divisor);
+        return MutableBinary1280Arithmetic.remainder(
+                compatibleOperand(dividend), compatibleOperand(divisor), true);
     }
 
     public static MutableBinary1280 sqrt(MutableBinary1280 value) {
@@ -596,12 +709,24 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
         return MutableBinary1280Arithmetic.sqrt(value);
     }
 
+    public static MutableBinary1280 sqrt(Binary<?> value) {
+        return MutableBinary1280Arithmetic.sqrt(compatibleOperand(value));
+    }
+
     public static MutableBinary1280 scalb(MutableBinary1280 value, long scaleFactor) {
         return MutableBinary1280Arithmetic.scalb(Objects.requireNonNull(value), scaleFactor);
     }
 
+    public static MutableBinary1280 scalb(Binary<?> value, long scaleFactor) {
+        return MutableBinary1280Arithmetic.scalb(compatibleOperand(value), scaleFactor);
+    }
+
     public static MutableBinary1280 abs(MutableBinary1280 value) {
         return MutableBinary1280Arithmetic.sign(Objects.requireNonNull(value), true);
+    }
+
+    public static MutableBinary1280 abs(Binary<?> value) {
+        return MutableBinary1280Arithmetic.sign(compatibleOperand(value), true);
     }
 
     @Override
@@ -685,6 +810,14 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
         }
         int comparison = compareOrdered(other);
         return comparison < 0 ? Comparison.LESS : comparison > 0 ? Comparison.GREATER : Comparison.EQUAL;
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Comparison compareNumerically(U other) {
+        Objects.requireNonNull(other);
+        return other instanceof MutableBinary1280 same
+                ? compareNumerically(same)
+                : BinaryComparison.compare(this, other);
     }
 
     @Override

@@ -83,25 +83,49 @@ public interface MutableBinary<T extends MutableBinary<T>> extends Binary<T> {
     /** 将 {@code this + other} 的结果写回当前对象。 */
     T addAssign(T other);
 
+    /** 将同格式 Binary 值与当前值相加并写回当前对象。 */
+    T addAssign(Binary<?> other);
+
     /** 将 {@code this - other} 的结果写回当前对象。 */
     T subtractAssign(T other);
+
+    /** 从当前值减去同格式 Binary 值并写回当前对象。 */
+    T subtractAssign(Binary<?> other);
 
     /** 将 {@code this * other} 的结果写回当前对象。 */
     T multiplyAssign(T other);
 
+    /** 将当前值乘以同格式 Binary 值并写回当前对象。 */
+    T multiplyAssign(Binary<?> other);
+
     /** 将 {@code this / other} 的结果写回当前对象。 */
     T divideAssign(T other);
+
+    /** 将当前值除以同格式 Binary 值并写回当前对象。 */
+    T divideAssign(Binary<?> other);
 
     /** 将 Java 浮点余数 {@code this - n * other} 的结果写回当前对象。 */
     T remainderAssign(T other);
 
+    /** 将当前值对同格式 Binary 值的 Java 浮点余数写回当前对象。 */
+    T remainderAssign(Binary<?> other);
+
     /** 将 IEEE 754 最近整数商余数的结果写回当前对象。 */
     T ieeeRemainderAssign(T other);
+
+    /** 将当前值对同格式 Binary 值的 IEEE 754 余数写回当前对象。 */
+    T ieeeRemainderAssign(Binary<?> other);
 
     /**
      * 精确计算 {@code this * multiplier + addend}，只舍入一次后写回当前对象。
      */
     T fmaAssign(T multiplier, T addend);
+
+    /**
+     * 精确计算 {@code this * multiplier + addend}，只舍入一次后写回当前对象。
+     * 接收者和两个操作数必须具有相同格式。
+     */
+    T fmaAssign(Binary<?> multiplier, Binary<?> addend);
 
     /** 将当前值取负后写回；NaN 的处理遵循 {@link Binary#negate()}。 */
     T negateAssign();

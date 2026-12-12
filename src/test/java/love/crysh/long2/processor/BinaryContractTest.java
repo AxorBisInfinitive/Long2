@@ -96,25 +96,25 @@ class BinaryContractTest extends ProcessorTestSupport {
                         love.crysh.long2.ints.Int256 integer = love.crysh.long2.ints.Int256.of(source);
                         love.crysh.long2.ints.Int256 floor = love.crysh.long2.ints.Int256.ofFloor(source);
                     }
+                    static void interoperate(Target mutable,
+                            love.crysh.long2.binaries.binary256.Binary256 immutable) {
+                        mutable.add(immutable);
+                        immutable.add(mutable);
+                        mutable.addAssign(immutable);
+                    }
                 }
                 """);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {
-            "love.crysh.long2.MutableBinary<?> v = immutable;",
-            "mutable.add(immutable);",
-            "immutable.add(mutable);",
-            "mutable.addAssign(immutable);"
-    })
-    void rejectsIncompatibleMutableAndImmutableTypes(String statement) throws IOException {
+    @Test
+    void immutableValuesCannotBeAssignedToMutableInterfaceVariables() throws IOException {
         Compilation result = compile(fixture(MUTABLE_DECLARATIONS, "", MutableBinary.class) + """
                 class Caller {
                     static void check(Target mutable, love.crysh.long2.binaries.binary256.Binary256 immutable) {
-                        %s
+                        love.crysh.long2.MutableBinary<?> value = immutable;
                     }
                 }
-                """.formatted(statement), false, null);
+                """, false, null);
         assertFalse(result.success(), result.messages());
         assertTrue(result.messages().contains("incompatible types")
                 || result.messages().contains("not applicable")
@@ -275,14 +275,37 @@ class BinaryContractTest extends ProcessorTestSupport {
                     || method.getName().equals(omittedMethod)) {
                 continue;
             }
-            source.append("public ").append(typeName(method.getGenericReturnType())).append(' ')
+            source.append("public ");
+            TypeVariable<Method>[] typeParameters = method.getTypeParameters();
+            if (typeParameters.length > 0) {
+                source.append('<');
+                for (int i = 0; i < typeParameters.length; i++) {
+                    if (i > 0) {
+                        source.append(", ");
+                    }
+                    TypeVariable<Method> typeParameter = typeParameters[i];
+                    source.append(typeParameter.getName());
+                    Type[] bounds = typeParameter.getBounds();
+                    if (bounds.length > 0) {
+                        source.append(" extends ");
+                        for (int j = 0; j < bounds.length; j++) {
+                            if (j > 0) {
+                                source.append(" & ");
+                            }
+                            source.append(typeName(bounds[j]));
+                        }
+                    }
+                }
+                source.append("> ");
+            }
+            source.append(typeName(method.getGenericReturnType())).append(' ')
                     .append(method.getName()).append('(');
             Type[] parameters = method.getGenericParameterTypes();
             for (int i = 0; i < parameters.length; i++) {
                 if (i > 0) {
                     source.append(", ");
                 }
-                source.append(typeName(parameters[i])).append(" value").append(i);
+                source.append(typeName(parameters[i], method)).append(" value").append(i);
             }
             source.append(") { throw new UnsupportedOperationException(); }\n");
         }
@@ -299,5 +322,13 @@ class BinaryContractTest extends ProcessorTestSupport {
             return type.getTypeName();
         }
         throw new IllegalArgumentException("Unsupported fixture type: " + type);
+    }
+
+    private static String typeName(Type type, Method method) {
+        if (type instanceof TypeVariable<?> variable
+                && variable.getGenericDeclaration().equals(method)) {
+            return variable.getName();
+        }
+        return typeName(type);
     }
 }

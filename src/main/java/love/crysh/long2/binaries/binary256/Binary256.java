@@ -5,6 +5,7 @@ import java.util.Objects;
 import love.crysh.long2.Binary;
 import love.crysh.long2.BinaryMath;
 import love.crysh.long2.Int;
+import love.crysh.long2.binaries.internal.BinaryComparison;
 import love.crysh.long2.binaries.internal.UnsignedWords;
 import love.crysh.long2.ints.Int256;
 
@@ -493,9 +494,19 @@ public final class Binary256 implements Binary<Binary256>, BinaryMath {
     }
 
     @Override
+    public <U extends Object & Binary<?>> Binary256 add(U other) {
+        return add(compatibleOperand(other));
+    }
+
+    @Override
     public Binary256 subtract(Binary256 other) {
         Objects.requireNonNull(other);
         return Binary256Arithmetic.add(this, other, true);
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Binary256 subtract(U other) {
+        return subtract(compatibleOperand(other));
     }
 
     @Override
@@ -505,9 +516,19 @@ public final class Binary256 implements Binary<Binary256>, BinaryMath {
     }
 
     @Override
+    public <U extends Object & Binary<?>> Binary256 multiply(U other) {
+        return multiply(compatibleOperand(other));
+    }
+
+    @Override
     public Binary256 divide(Binary256 other) {
         Objects.requireNonNull(other);
         return Binary256Arithmetic.divide(this, other);
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Binary256 divide(U other) {
+        return divide(compatibleOperand(other));
     }
 
     @Override
@@ -516,11 +537,32 @@ public final class Binary256 implements Binary<Binary256>, BinaryMath {
         return Binary256Arithmetic.remainder(this, other, false);
     }
 
-    /** @see BinaryMath#ieeeRemainder(BinaryMath, BinaryMath) */
+    @Override
+    public <U extends Object & Binary<?>> Binary256 remainder(U other) {
+        return remainder(compatibleOperand(other));
+    }
+
+    private static Binary256 compatibleOperand(Binary<?> value) {
+        Objects.requireNonNull(value);
+        if (!FORMAT.equals(value.format())) {
+            throw new IllegalArgumentException("Binary formats must match");
+        }
+        return Binary256.of(value);
+    }
+
+    /** @see BinaryMath#ieeeRemainder(Binary, Binary) */
     public static Binary256 ieeeRemainder(Binary256 dividend, Binary256 divisor) {
         Objects.requireNonNull(dividend);
         Objects.requireNonNull(divisor);
         return Binary256Arithmetic.remainder(dividend, divisor, true);
+    }
+
+    public static Binary256 ieeeRemainder(Binary<?> dividend, Binary<?> divisor) {
+        Objects.requireNonNull(dividend);
+        Objects.requireNonNull(divisor);
+        Binary256 left = compatibleOperand(dividend);
+        Binary256 right = compatibleOperand(divisor);
+        return Binary256Arithmetic.remainder(left, right, true);
     }
 
     @Override
@@ -528,13 +570,17 @@ public final class Binary256 implements Binary<Binary256>, BinaryMath {
         return isNaN() ? NaN : new Binary256(l0 ^ Long.MIN_VALUE, l1, l2, l3);
     }
 
-    /** @see BinaryMath#abs(BinaryMath) */
+    /** @see BinaryMath#abs(Binary) */
     public static Binary256 abs(Binary256 value) {
         Objects.requireNonNull(value);
         return value.isNaN() ? NaN : value.signBit() ? new Binary256(value.l0 & Long.MAX_VALUE, value.l1, value.l2, value.l3) : value;
     }
 
-    /** @see BinaryMath#fma(BinaryMath, BinaryMath, BinaryMath) */
+    public static Binary256 abs(Binary<?> value) {
+        return abs(compatibleOperand(value));
+    }
+
+    /** @see BinaryMath#fma(Binary, Binary, Binary) */
     public static Binary256 fma(Binary256 multiplicand, Binary256 multiplier, Binary256 addend) {
         Objects.requireNonNull(multiplicand);
         Objects.requireNonNull(multiplier);
@@ -542,16 +588,34 @@ public final class Binary256 implements Binary<Binary256>, BinaryMath {
         return Binary256Arithmetic.fma(multiplicand, multiplier, addend);
     }
 
-    /** @see BinaryMath#sqrt(BinaryMath) */
+    public static Binary256 fma(Binary<?> multiplicand, Binary<?> multiplier, Binary<?> addend) {
+        Objects.requireNonNull(multiplicand);
+        Objects.requireNonNull(multiplier);
+        Objects.requireNonNull(addend);
+        Binary256 a = compatibleOperand(multiplicand);
+        Binary256 b = compatibleOperand(multiplier);
+        Binary256 c = compatibleOperand(addend);
+        return Binary256Arithmetic.fma(a, b, c);
+    }
+
+    /** @see BinaryMath#sqrt(Binary) */
     public static Binary256 sqrt(Binary256 value) {
         Objects.requireNonNull(value);
         return Binary256Arithmetic.sqrt(value);
     }
 
-    /** @see BinaryMath#scalb(BinaryMath, long) */
+    public static Binary256 sqrt(Binary<?> value) {
+        return Binary256Arithmetic.sqrt(compatibleOperand(value));
+    }
+
+    /** @see BinaryMath#scalb(Binary, long) */
     public static Binary256 scalb(Binary256 value, long scaleFactor) {
         Objects.requireNonNull(value);
         return Binary256Arithmetic.scalb(value, scaleFactor);
+    }
+
+    public static Binary256 scalb(Binary<?> value, long scaleFactor) {
+        return Binary256Arithmetic.scalb(compatibleOperand(value), scaleFactor);
     }
 
     @Override
@@ -631,6 +695,14 @@ public final class Binary256 implements Binary<Binary256>, BinaryMath {
         }
         int comparison = compareOrdered(other);
         return comparison < 0 ? Comparison.LESS : comparison > 0 ? Comparison.GREATER : Comparison.EQUAL;
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Comparison compareNumerically(U other) {
+        Objects.requireNonNull(other);
+        return other instanceof Binary256 same
+                ? compareNumerically(same)
+                : BinaryComparison.compare(this, other);
     }
 
     @Override

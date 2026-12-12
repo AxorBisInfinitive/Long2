@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import love.crysh.long2.Binary;
 import love.crysh.long2.Int;
+import love.crysh.long2.binaries.internal.BinaryComparison;
 
 /**
  * 数值兼容性基线，浮点计算与整数内核均独立于生产实现。
@@ -377,8 +378,18 @@ public final class Binary256Baseline implements Binary<Binary256Baseline> {
     }
 
     @Override
+    public <U extends Object & Binary<?>> Binary256Baseline add(U other) {
+        return add(sameFormatOperand(other));
+    }
+
+    @Override
     public Binary256Baseline subtract(Binary256Baseline other) {
         return add(Objects.requireNonNull(other).negate());
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Binary256Baseline subtract(U other) {
+        return subtract(sameFormatOperand(other));
     }
 
     @Override
@@ -393,6 +404,11 @@ public final class Binary256Baseline implements Binary<Binary256Baseline> {
         }
         return fromDyadic(negative, UnsignedWords.multiply(magnitude(), other.magnitude()),
                 scaleExponent() + other.scaleExponent());
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Binary256Baseline multiply(U other) {
+        return multiply(sameFormatOperand(other));
     }
 
     @Override
@@ -440,8 +456,26 @@ public final class Binary256Baseline implements Binary<Binary256Baseline> {
     }
 
     @Override
+    public <U extends Object & Binary<?>> Binary256Baseline divide(U other) {
+        return divide(sameFormatOperand(other));
+    }
+
+    @Override
     public Binary256Baseline remainder(Binary256Baseline other) {
         return remainder(other, false);
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Binary256Baseline remainder(U other) {
+        return remainder(sameFormatOperand(other));
+    }
+
+    private static Binary256Baseline sameFormatOperand(Binary<?> other) {
+        Objects.requireNonNull(other);
+        if (!FORMAT.equals(other.format())) {
+            throw new IllegalArgumentException("Binary formats must match");
+        }
+        return of(other);
     }
 
     public Binary256Baseline ieeeRemainder(Binary256Baseline other) {
@@ -623,6 +657,14 @@ public final class Binary256Baseline implements Binary<Binary256Baseline> {
         }
         int comparison = compareOrdered(other);
         return comparison < 0 ? Comparison.LESS : comparison > 0 ? Comparison.GREATER : Comparison.EQUAL;
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Comparison compareNumerically(U other) {
+        Objects.requireNonNull(other);
+        return other instanceof Binary256Baseline same
+                ? compareNumerically(same)
+                : BinaryComparison.compare(this, other);
     }
 
     @Override

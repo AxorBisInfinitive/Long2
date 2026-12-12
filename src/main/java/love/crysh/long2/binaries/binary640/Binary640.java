@@ -5,6 +5,7 @@ import java.util.Objects;
 import love.crysh.long2.Binary;
 import love.crysh.long2.BinaryMath;
 import love.crysh.long2.Int;
+import love.crysh.long2.binaries.internal.BinaryComparison;
 import love.crysh.long2.binaries.internal.UnsignedWords;
 
 import static love.crysh.long2.binaries.binary640.Binary640Encoding.BIAS;
@@ -319,9 +320,19 @@ public final class Binary640 implements Binary<Binary640>, BinaryMath {
     }
 
     @Override
+    public <U extends Object & Binary<?>> Binary640 add(U other) {
+        return add(compatibleOperand(other));
+    }
+
+    @Override
     public Binary640 subtract(Binary640 other) {
         Objects.requireNonNull(other);
         return Binary640Arithmetic.add(this, other, true);
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Binary640 subtract(U other) {
+        return subtract(compatibleOperand(other));
     }
 
     @Override
@@ -331,9 +342,19 @@ public final class Binary640 implements Binary<Binary640>, BinaryMath {
     }
 
     @Override
+    public <U extends Object & Binary<?>> Binary640 multiply(U other) {
+        return multiply(compatibleOperand(other));
+    }
+
+    @Override
     public Binary640 divide(Binary640 other) {
         Objects.requireNonNull(other);
         return Binary640Arithmetic.divide(this, other);
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Binary640 divide(U other) {
+        return divide(compatibleOperand(other));
     }
 
     @Override
@@ -342,11 +363,32 @@ public final class Binary640 implements Binary<Binary640>, BinaryMath {
         return Binary640Arithmetic.remainder(this, other, false);
     }
 
-    /** @see BinaryMath#ieeeRemainder(BinaryMath, BinaryMath) */
+    @Override
+    public <U extends Object & Binary<?>> Binary640 remainder(U other) {
+        return remainder(compatibleOperand(other));
+    }
+
+    private static Binary640 compatibleOperand(Binary<?> value) {
+        Objects.requireNonNull(value);
+        if (!FORMAT.equals(value.format())) {
+            throw new IllegalArgumentException("Binary formats must match");
+        }
+        return Binary640.of(value);
+    }
+
+    /** @see BinaryMath#ieeeRemainder(Binary, Binary) */
     public static Binary640 ieeeRemainder(Binary640 dividend, Binary640 divisor) {
         Objects.requireNonNull(dividend);
         Objects.requireNonNull(divisor);
         return Binary640Arithmetic.remainder(dividend, divisor, true);
+    }
+
+    public static Binary640 ieeeRemainder(Binary<?> dividend, Binary<?> divisor) {
+        Objects.requireNonNull(dividend);
+        Objects.requireNonNull(divisor);
+        Binary640 left = compatibleOperand(dividend);
+        Binary640 right = compatibleOperand(divisor);
+        return Binary640Arithmetic.remainder(left, right, true);
     }
 
     @Override
@@ -354,13 +396,17 @@ public final class Binary640 implements Binary<Binary640>, BinaryMath {
         return isNaN() ? NaN : new Binary640(l0 ^ Long.MIN_VALUE, l1, l2, l3, l4, l5, l6, l7, l8, l9);
     }
 
-    /** @see BinaryMath#abs(BinaryMath) */
+    /** @see BinaryMath#abs(Binary) */
     public static Binary640 abs(Binary640 value) {
         Objects.requireNonNull(value);
         return value.isNaN() ? NaN : value.signBit() ? value.negate() : value;
     }
 
-    /** @see BinaryMath#fma(BinaryMath, BinaryMath, BinaryMath) */
+    public static Binary640 abs(Binary<?> value) {
+        return abs(compatibleOperand(value));
+    }
+
+    /** @see BinaryMath#fma(Binary, Binary, Binary) */
     public static Binary640 fma(Binary640 multiplicand, Binary640 multiplier, Binary640 addend) {
         Objects.requireNonNull(multiplicand);
         Objects.requireNonNull(multiplier);
@@ -368,16 +414,34 @@ public final class Binary640 implements Binary<Binary640>, BinaryMath {
         return Binary640Arithmetic.fma(multiplicand, multiplier, addend);
     }
 
-    /** @see BinaryMath#sqrt(BinaryMath) */
+    public static Binary640 fma(Binary<?> multiplicand, Binary<?> multiplier, Binary<?> addend) {
+        Objects.requireNonNull(multiplicand);
+        Objects.requireNonNull(multiplier);
+        Objects.requireNonNull(addend);
+        Binary640 a = compatibleOperand(multiplicand);
+        Binary640 b = compatibleOperand(multiplier);
+        Binary640 c = compatibleOperand(addend);
+        return Binary640Arithmetic.fma(a, b, c);
+    }
+
+    /** @see BinaryMath#sqrt(Binary) */
     public static Binary640 sqrt(Binary640 value) {
         Objects.requireNonNull(value);
         return Binary640Arithmetic.sqrt(value);
     }
 
-    /** @see BinaryMath#scalb(BinaryMath, long) */
+    public static Binary640 sqrt(Binary<?> value) {
+        return Binary640Arithmetic.sqrt(compatibleOperand(value));
+    }
+
+    /** @see BinaryMath#scalb(Binary, long) */
     public static Binary640 scalb(Binary640 value, long scaleFactor) {
         Objects.requireNonNull(value);
         return Binary640Arithmetic.scalb(value, scaleFactor);
+    }
+
+    public static Binary640 scalb(Binary<?> value, long scaleFactor) {
+        return Binary640Arithmetic.scalb(compatibleOperand(value), scaleFactor);
     }
 
     @Override
@@ -443,6 +507,14 @@ public final class Binary640 implements Binary<Binary640>, BinaryMath {
         }
         int comparison = compareOrdered(other);
         return comparison < 0 ? Comparison.LESS : comparison > 0 ? Comparison.GREATER : Comparison.EQUAL;
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Comparison compareNumerically(U other) {
+        Objects.requireNonNull(other);
+        return other instanceof Binary640 same
+                ? compareNumerically(same)
+                : BinaryComparison.compare(this, other);
     }
 
     @Override

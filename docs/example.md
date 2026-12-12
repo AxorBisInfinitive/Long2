@@ -11,7 +11,26 @@ MutableBinary1280 a = MutableBinary1280.of(2L);
 MutableBinary1280 b = MutableBinary1280.of(3L);
 MutableBinary1280 c = MutableBinary1280.of(4L);
 
-a.fmaAssign(b, c); // a =  2 * 3 + 4 = 10
+a.fmaAssign(b, c); // a = 2 * 3 + 4 = 10
 ```
 
 `fmaAssign(b, c)` 会将 `this * b + c` 的结果写入 `this`。
+
+## MutableBinary1280 和 Binary1280 互操作示例
+
+```java
+Binary1280 immutable = Binary1280.of(5L);
+MutableBinary1280 mutable = MutableBinary1280.of(3L);
+
+// 输入不变，结果类型由接收者决定
+Binary1280 immutableSum = immutable.add(mutable);       // 5 + 3 = 8
+MutableBinary1280 mutableSum = mutable.add(immutable);  // 3 + 5 = 8，mutable 自身不变
+
+// 原地运算修改 mutable
+mutable.addAssign(immutable); // mutable = 3 + 5 = 8
+
+// 静态函数
+Binary1280 fused = Binary1280.fma(immutable, mutable, Binary1280.ONE);
+MutableBinary1280 mutableFused =
+        MutableBinary1280.fma(immutable, mutable, Binary1280.ONE);
+```

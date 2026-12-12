@@ -5,6 +5,7 @@ import java.util.Objects;
 import love.crysh.long2.Binary;
 import love.crysh.long2.BinaryMath;
 import love.crysh.long2.Int;
+import love.crysh.long2.binaries.internal.BinaryComparison;
 import love.crysh.long2.binaries.internal.UnsignedWords;
 
 import static love.crysh.long2.binaries.binary1280.Binary1280Encoding.*;
@@ -398,9 +399,19 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
     }
 
     @Override
+    public <U extends Object & Binary<?>> Binary1280 add(U other) {
+        return add(compatibleOperand(other));
+    }
+
+    @Override
     public Binary1280 subtract(Binary1280 other) {
         Objects.requireNonNull(other);
         return Binary1280Arithmetic.add(this, other, true);
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Binary1280 subtract(U other) {
+        return subtract(compatibleOperand(other));
     }
 
     @Override
@@ -410,9 +421,19 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
     }
 
     @Override
+    public <U extends Object & Binary<?>> Binary1280 multiply(U other) {
+        return multiply(compatibleOperand(other));
+    }
+
+    @Override
     public Binary1280 divide(Binary1280 other) {
         Objects.requireNonNull(other);
         return Binary1280Arithmetic.divide(this, other);
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Binary1280 divide(U other) {
+        return divide(compatibleOperand(other));
     }
 
     @Override
@@ -421,14 +442,35 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
         return Binary1280Arithmetic.remainder(this, other);
     }
 
-    /** @see BinaryMath#ieeeRemainder(BinaryMath, BinaryMath) */
+    @Override
+    public <U extends Object & Binary<?>> Binary1280 remainder(U other) {
+        return remainder(compatibleOperand(other));
+    }
+
+    private static Binary1280 compatibleOperand(Binary<?> value) {
+        Objects.requireNonNull(value);
+        if (!FORMAT.equals(value.format())) {
+            throw new IllegalArgumentException("Binary formats must match");
+        }
+        return Binary1280.of(value);
+    }
+
+    /** @see BinaryMath#ieeeRemainder(Binary, Binary) */
     public static Binary1280 ieeeRemainder(Binary1280 dividend, Binary1280 divisor) {
         Objects.requireNonNull(dividend);
         Objects.requireNonNull(divisor);
         return Binary1280Arithmetic.ieeeRemainder(dividend, divisor);
     }
 
-    /** @see BinaryMath#fma(BinaryMath, BinaryMath, BinaryMath) */
+    public static Binary1280 ieeeRemainder(Binary<?> dividend, Binary<?> divisor) {
+        Objects.requireNonNull(dividend);
+        Objects.requireNonNull(divisor);
+        Binary1280 left = compatibleOperand(dividend);
+        Binary1280 right = compatibleOperand(divisor);
+        return Binary1280Arithmetic.ieeeRemainder(left, right);
+    }
+
+    /** @see BinaryMath#fma(Binary, Binary, Binary) */
     public static Binary1280 fma(Binary1280 multiplicand, Binary1280 multiplier, Binary1280 addend) {
         Objects.requireNonNull(multiplicand);
         Objects.requireNonNull(multiplier);
@@ -436,12 +478,26 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
         return Binary1280Arithmetic.fma(multiplicand, multiplier, addend);
     }
 
-    /** @see BinaryMath#sqrt(BinaryMath) */
+    public static Binary1280 fma(Binary<?> multiplicand, Binary<?> multiplier, Binary<?> addend) {
+        Objects.requireNonNull(multiplicand);
+        Objects.requireNonNull(multiplier);
+        Objects.requireNonNull(addend);
+        Binary1280 a = compatibleOperand(multiplicand);
+        Binary1280 b = compatibleOperand(multiplier);
+        Binary1280 c = compatibleOperand(addend);
+        return Binary1280Arithmetic.fma(a, b, c);
+    }
+
+    /** @see BinaryMath#sqrt(Binary) */
     public static Binary1280 sqrt(Binary1280 value) {
         return Binary1280Arithmetic.sqrt(Objects.requireNonNull(value));
     }
 
-    /** @see BinaryMath#scalb(BinaryMath, long) */
+    public static Binary1280 sqrt(Binary<?> value) {
+        return Binary1280Arithmetic.sqrt(compatibleOperand(value));
+    }
+
+    /** @see BinaryMath#scalb(Binary, long) */
     public static Binary1280 scalb(Binary1280 value, long scaleFactor) {
         Objects.requireNonNull(value);
         if (value.isNaN()) {
@@ -463,10 +519,18 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
         return Binary1280Rounding.roundDyadic(value.signBit(), magnitude, scale + scaleFactor);
     }
 
-    /** @see BinaryMath#abs(BinaryMath) */
+    public static Binary1280 scalb(Binary<?> value, long scaleFactor) {
+        return scalb(compatibleOperand(value), scaleFactor);
+    }
+
+    /** @see BinaryMath#abs(Binary) */
     public static Binary1280 abs(Binary1280 value) {
         Objects.requireNonNull(value);
         return value.isNaN() ? NaN : value.signBit() ? value.negate() : value;
+    }
+
+    public static Binary1280 abs(Binary<?> value) {
+        return abs(compatibleOperand(value));
     }
 
     @Override
@@ -547,6 +611,14 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
         }
         int comparison = compareOrdered(other);
         return comparison < 0 ? Comparison.LESS : comparison > 0 ? Comparison.GREATER : Comparison.EQUAL;
+    }
+
+    @Override
+    public <U extends Object & Binary<?>> Comparison compareNumerically(U other) {
+        Objects.requireNonNull(other);
+        return other instanceof Binary1280 same
+                ? compareNumerically(same)
+                : BinaryComparison.compare(this, other);
     }
 
     @Override

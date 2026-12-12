@@ -20,9 +20,12 @@ import love.crysh.long2.util.annotations.RequiredStaticMethod;
  * 本接口固定默认舍入方式，不提供异常状态、trap 或完整 IEEE 754 功能集的保证。
  *
  * <p>本接口声明的实例方法不修改接收者或参数，但不要求对象本身不可变。
- * 不可变实现可以复用已有结果；可变实现遵循 {@link MutableBinary} 的独立结果契约。
+ * 二元算术除保留同实现类型入口外，也接受相同 {@link Format} 的其他 Binary 实现；
+ * 不同格式之间须显式转换。不可变实现可以复用已有结果；可变实现遵循
+ * {@link MutableBinary} 的独立结果契约。
  * 引用参数为 null 时抛出 {@link NullPointerException}，{@code equals(null)} 返回 false。
- * 同类型运算使用 T，跨格式转换必须显式调用目标实现类型的静态方法。
+ * 同类型运算保留 T 参数入口；通用入口可用于同格式的其他实现。
+ * 跨格式算术必须显式调用目标实现类型的静态工厂转换。
  *
  * <p>本接口的静态成员是声明占位，调用者应使用具体类的对应成员。具体实现类
  * 须直接声明 {@code FORMAT} 和静态工厂；九个数值常量仅对不可变实现必需，
@@ -258,6 +261,13 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
     Comparison compareNumerically(T other);
 
     /**
+     * 与任意 Binary 实现作精确数值比较，不执行格式转换或舍入。
+     *
+     * @throws NullPointerException other 为 null
+     */
+    <U extends Object & Binary<?>> Comparison compareNumerically(U other);
+
+    /**
      * 按负无穷、负有限数、负零、正零、正有限数、正无穷、NaN 的顺序排序，有限非零数按数值排序。
      * 所有 NaN 排序相等，正负零排序不同；返回值仅以正负和零表达关系。
      * 同一实现类型内，返回零当且仅当 {@code equals(other)} 为 true。
@@ -324,11 +334,35 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
      */
     T add(T other);
 
+    /**
+     * 将与接收者格式相同的 Binary 值相加，结果类型与接收者相同。
+     *
+     * @throws NullPointerException other 为 null
+     * @throws IllegalArgumentException other 的格式与接收者不同
+     */
+    <U extends Object & Binary<?>> T add(U other);
+
     /** 按接收值加上参数取负后的数值计算差，零符号规则与 add 一致，同号无穷相减得到 NaN。 */
     T subtract(T other);
 
+    /**
+     * 从接收者减去与接收者格式相同的 Binary 值，结果类型与接收者相同。
+     *
+     * @throws NullPointerException other 为 null
+     * @throws IllegalArgumentException other 的格式与接收者不同
+     */
+    <U extends Object & Binary<?>> T subtract(U other);
+
     /** 对精确积进行一次舍入，非 NaN 结果的符号为操作数符号异或，零乘无穷得到 NaN。 */
     T multiply(T other);
+
+    /**
+     * 将接收者乘以与其格式相同的 Binary 值，结果类型与接收者相同。
+     *
+     * @throws NullPointerException other 为 null
+     * @throws IllegalArgumentException other 的格式与接收者不同
+     */
+    <U extends Object & Binary<?>> T multiply(U other);
 
     /**
      * 对精确商进行一次舍入，非 NaN 结果的符号为操作数符号异或。
@@ -337,11 +371,27 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
     T divide(T other);
 
     /**
+     * 将接收者除以与其格式相同的 Binary 值，结果类型与接收者相同。
+     *
+     * @throws NullPointerException other 为 null
+     * @throws IllegalArgumentException other 的格式与接收者不同
+     */
+    <U extends Object & Binary<?>> T divide(U other);
+
+    /**
      * 返回 {@code this - n * other}，n 为精确商向零截断后的数学整数，对应 Java 浮点余数。
      * 任一操作数为 NaN、被除数为无穷或除数为零时返回 NaN；有限数对无穷取余返回被除数的值。
      * 零余数保留被除数符号，确定 n 时不得使用已经舍入的 divide 结果。
      */
     T remainder(T other);
+
+    /**
+     * 返回接收者对同格式 Binary 值的 Java 浮点余数。
+     *
+     * @throws NullPointerException other 为 null
+     * @throws IllegalArgumentException other 的格式与接收者不同
+     */
+    <U extends Object & Binary<?>> T remainder(U other);
 
     /** 改变有限数和无穷的符号，交换正负零，NaN 返回 NaN 而不保证其编码信息。 */
     T negate();
