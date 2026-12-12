@@ -321,6 +321,38 @@ class MutableBinary1280Test {
     }
 
     @Test
+    void sqrtAssignDenseAndSubnormalMatchesReferenceWithDirtyReusableWorkspace() throws ReflectiveOperationException {
+        var workspaceField = MutableBinary1280.class.getDeclaredField("workspace");
+        workspaceField.setAccessible(true);
+        Random random = new Random(0x5_1281L);
+        MutableBinary1280 target = MutableBinary1280.of(0);
+        long[] workspace = null;
+
+        for (int i = 0; i < 64; i++) {
+            Binary1280 input;
+            if ((i & 1) == 0) {
+                int exponent = random.nextInt(-1000, 1001);
+                BigInteger fraction = new BigInteger(FRACTION_BITS, random).setBit(0);
+                input = normal(false, exponent, fraction);
+            } else {
+                int width = 1 + random.nextInt(FRACTION_BITS);
+                input = fromRaw(new BigInteger(width, random).setBit(width - 1).setBit(0));
+            }
+
+            assertSame(target, target.set(input).sqrtAssign());
+            assertArrayEquals(sqrtReference(input).toBytes(), target.toBytes(), "sqrt case " + i);
+            long[] currentWorkspace = (long[]) workspaceField.get(target);
+            assertEquals(4 * WORDS, currentWorkspace.length);
+            if (workspace == null) {
+                workspace = currentWorkspace;
+            } else {
+                assertSame(workspace, currentWorkspace);
+            }
+            Arrays.fill(currentWorkspace, -1L);
+        }
+    }
+
+    @Test
     void failureAndSelfAssignmentPreserveTheRequiredRawState() {
         MutableBinary1280 value = MutableBinary1280.of(3.5);
         byte[] before = value.toBytes();

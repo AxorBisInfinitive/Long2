@@ -494,23 +494,26 @@ public final class UnsignedWords {
         return (high << 32) | low;
     }
 
+    /** Immutable wide division keeps its original per-word borrow sequence. */
     private static boolean subtractProductWide(long[] dividend, int offset, long[] divisor, long estimate, int length) {
         long borrow = 0;
         for (int i = 0; i < length; i++) {
             long word = divisor[i];
             long low = estimate * word, high = Math.unsignedMultiplyHigh(estimate, word);
-            long product = low + borrow;
-            high += Long.compareUnsigned(product, low) < 0 ? 1 : 0;
             long current = dividend[offset + i];
-            dividend[offset + i] = current - product;
-            borrow = high + (Long.compareUnsigned(current, product) < 0 ? 1 : 0);
+            long difference = current - low;
+            dividend[offset + i] = difference - borrow;
+            long productBorrow = Long.compareUnsigned(current, low) < 0 ? 1L : 0L;
+            long incomingBorrow = Long.compareUnsigned(difference, borrow) < 0 ? 1L : 0L;
+            borrow = high + productBorrow + incomingBorrow;
         }
-        long top = dividend[offset + length];
-        dividend[offset + length] = top - borrow;
-        return Long.compareUnsigned(top, borrow) < 0;
+        long high = dividend[offset + length];
+        dividend[offset + length] = high - borrow;
+        return Long.compareUnsigned(high, borrow) < 0;
     }
 
-    private static boolean subtractProductWide(long[] dividend, int offset, long[] divisor,
+    /** Offset workspace division keeps a separate kernel for its compact in-place storage. */
+    private static boolean subtractProductWideInto(long[] dividend, int offset, long[] divisor,
             int divisorOffset, long estimate, int length) {
         long borrow = 0;
         for (int i = 0; i < length; i++) {
@@ -836,7 +839,7 @@ public final class UnsignedWords {
             int at = dividend + j;
             estimate = trialQuotient(w[at + groups], w[at + groups - 1],
                     groups == 1 ? 0 : w[at + groups - 2], top, second, reciprocal);
-            if (estimate != 0 && subtractProductWide(w, at, w, normalized, estimate, groups)) {
+            if (estimate != 0 && subtractProductWideInto(w, at, w, normalized, estimate, groups)) {
                 estimate--;
                 addBackWide(w, at, w, normalized, groups);
             }

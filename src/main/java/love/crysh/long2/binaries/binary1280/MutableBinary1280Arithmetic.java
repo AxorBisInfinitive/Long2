@@ -1239,15 +1239,15 @@ final class MutableBinary1280Arithmetic {
         for (int pair = PRECISION - 1; pair >= 0; pair--) {
             int bit = pair * 2;
             long next = (rangeWord(work, 0, WORDS, bit / Long.SIZE, -shift) >>> (bit & 63)) & 3;
-            shiftLeft(work, residue, WORDS, 2);
-            shiftInto(work, root, WORDS, 2, trial, WORDS);
+            shiftLeftSmall(work, residue, 2);
+            shiftIntoSmall(work, root, trial, 2);
             work[residue] |= next;
             work[trial] |= 1;
             boolean accepted = compare(work, residue, trial, WORDS) >= 0;
             if (accepted) {
                 subtractInPlace(work, residue, trial, WORDS);
             }
-            shiftLeft(work, root, WORDS, 1);
+            shiftLeftSmall(work, root, 1);
             work[root] |= accepted ? 1 : 0;
         }
         // If N = S^2 + R, it exceeds the midpoint square exactly when R > S.
@@ -1291,10 +1291,28 @@ final class MutableBinary1280Arithmetic {
         }
     }
 
+    private static void shiftLeftSmall(long[] words, int offset, int shift) {
+        long carry = 0;
+        for (int i = 0; i < WORDS; i++) {
+            long current = words[offset + i];
+            words[offset + i] = (current << shift) | carry;
+            carry = current >>> (Long.SIZE - shift);
+        }
+    }
+
     private static void shiftInto(
             long[] words, int source, int length, int shift, int destination, int destinationLength) {
         for (int i = destinationLength - 1; i >= 0; i--) {
             words[destination + i] = rangeWord(words, source, length, i, -shift);
+        }
+    }
+
+    private static void shiftIntoSmall(long[] words, int source, int destination, int shift) {
+        long carry = 0;
+        for (int i = 0; i < WORDS; i++) {
+            long current = words[source + i];
+            words[destination + i] = (current << shift) | carry;
+            carry = current >>> (Long.SIZE - shift);
         }
     }
 
