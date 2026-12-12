@@ -17,17 +17,19 @@ Int256 result = a.multiply(b);
 Int256 max = MathCore.max(a, b);
 ```
 
+更多请见 [用法示例](docs/example.md)。
+
 ## 功能
 
-基于软件实现不可变的数值类型：[Int](src/main/java/love/crysh/long2/Int.java)、[Binary](src/main/java/love/crysh/long2/Binary.java) 和 [MutableBinary](src/main/java/love/crysh/long2/MutableBinary.java)。
+基于软件实现数值类型，包括**不可变**的 [Int](src/main/java/love/crysh/long2/Int.java) 和 [Binary](src/main/java/love/crysh/long2/Binary.java)，以及支持**可变**操作的 [MutableBinary](src/main/java/love/crysh/long2/MutableBinary.java)。
 
-实现类继承了这些接口，详见：
+实现类实现了这些接口，详见：
 
-- [Int256.java](src/main/java/love/crysh/long2/ints/Int256.java) / [Int512.java](src/main/java/love/crysh/long2/ints/Int512.java) / [Int1024.java](src/main/java/love/crysh/long2/ints/Int1024.java)
-- [Binary256.java](src/main/java/love/crysh/long2/binaries/binary256/Binary256.java) / [Binary640.java](src/main/java/love/crysh/long2/binaries/binary640/Binary640.java) / [Binary1280.java](src/main/java/love/crysh/long2/binaries/binary1280/Binary1280.java)
-- [MutableBinary1280.java](src/main/java/love/crysh/long2/binaries/binary1280/MutableBinary1280.java)
+- [Int256](src/main/java/love/crysh/long2/ints/Int256.java) / [Int512](src/main/java/love/crysh/long2/ints/Int512.java) / [Int1024](src/main/java/love/crysh/long2/ints/Int1024.java)
+- [Binary256](src/main/java/love/crysh/long2/binaries/binary256/Binary256.java) / [Binary640](src/main/java/love/crysh/long2/binaries/binary640/Binary640.java) / [Binary1280](src/main/java/love/crysh/long2/binaries/binary1280/Binary1280.java)
+- [MutableBinary1280](src/main/java/love/crysh/long2/binaries/binary1280/MutableBinary1280.java)
 
-同时，在 [MathCore.java](src/main/java/love/crysh/long2/MathCore.java) 中，Long2 也实现了多个便捷的重载方法。
+同时，在 [MathCore](src/main/java/love/crysh/long2/MathCore.java) 中，Long2 也实现了多个便捷的重载方法。
 
 ## 测试
 
