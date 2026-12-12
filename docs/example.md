@@ -5,7 +5,7 @@
 ## MutableBinary1280.fmaAssign
 
 ```java
-import love.crysh.long2.binaries.MutableBinary1280;
+import love.crysh.long2.binaries.binary1280.MutableBinary1280;
 
 MutableBinary1280 a = MutableBinary1280.of(2L);
 MutableBinary1280 b = MutableBinary1280.of(3L);
