@@ -2,7 +2,6 @@ package love.crysh.long2.ints;
 
 import static java.math.BigInteger.ONE;
 import static java.math.BigInteger.TWO;
-import static java.math.BigInteger.ZERO;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,9 +29,9 @@ class IntModularArithmeticTest {
     void checksBothSidesOfTheFixedTenWordReductionWindow() {
         BigInteger p = ONE.shiftLeft(615);
         BigInteger modulus = p.add(ONE);
-        BigInteger[] left = {p.shiftRight(1), p, p.shiftLeft(1).subtract(ONE), p.shiftLeft(1)};
-        BigInteger[] right = {p, p, left[2], left[3]};
-        BigInteger[] expected = {p.shiftRight(1).add(ONE), ONE, BigInteger.valueOf(9), BigInteger.valueOf(4)};
+        BigInteger[] left = { p.shiftRight(1), p, p.shiftLeft(1).subtract(ONE), p.shiftLeft(1) };
+        BigInteger[] right = { p, p, left[2], left[3] };
+        BigInteger[] expected = { p.shiftRight(1).add(ONE), ONE, BigInteger.valueOf(9), BigInteger.valueOf(4) };
         for (int i = 0; i < left.length; i++) {
             assertEquals(1230 + i, left[i].multiply(right[i]).bitLength());
             var actual = Int1024.parseInt(left[i].toString())
@@ -50,8 +49,8 @@ class IntModularArithmeticTest {
         check(parse, min, min, three);
         check(parse, BigInteger.valueOf(-7), three, five);
         check(parse, BigInteger.valueOf(-10), three, five);
-        for (int a : new int[] {-4, -3, -2, 0, 2, 3, 4}) {
-            for (int b : new int[] {-2, -1, 0, 1, 2}) {
+        for (int a : new int[] { -4, -3, -2, 0, 2, 3, 4 }) {
+            for (int b : new int[] { -2, -1, 0, 1, 2 }) {
                 check(parse, BigInteger.valueOf(a), BigInteger.valueOf(b), three);
             }
         }
@@ -62,7 +61,7 @@ class IntModularArithmeticTest {
                 continue;
             }
             BigInteger power = ONE.shiftLeft(bit);
-            for (BigInteger modulus : new BigInteger[] {power.subtract(ONE), power, power.add(ONE)}) {
+            for (BigInteger modulus : new BigInteger[] { power.subtract(ONE), power, power.add(ONE) }) {
                 check(parse, min, max, modulus);
                 check(parse, power.negate(), max.subtract(ONE), modulus);
             }
