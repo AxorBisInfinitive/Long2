@@ -1,5 +1,6 @@
 package love.crysh.long2.binaries.binary1280;
 
+import love.crysh.long2.Binary;
 import love.crysh.long2.binaries.internal.UnsignedWords;
 
 import static love.crysh.long2.binaries.binary1280.Binary1280Encoding.*;
@@ -74,6 +75,97 @@ final class Binary1280Arithmetic {
         return sum(am, aq, ae, aNegative, bm, bq, be, bNegative);
     }
 
+    static Binary1280 add(Binary1280 a, MutableBinary1280 b, boolean subtract) {
+        if (a.isNaN() || b.isNaN()) {
+            return Binary1280.NaN;
+        }
+        boolean an = a.signBit(), bn = b.signBit() ^ subtract;
+        if (a.isInfinite() || b.isInfinite()) {
+            return a.isInfinite() && b.isInfinite() && an != bn
+                    ? Binary1280.NaN : a.isInfinite() ? a : infinity(bn);
+        }
+        long ar = a.getRawLong(0), br = b.getRawLong(0);
+        long bResultTop = br ^ (subtract ? Long.MIN_VALUE : 0);
+        if (a.isZero()) {
+            return b.isZero() ? zero(an && bn) : b.immutableWithTop(bResultTop);
+        }
+        if (b.isZero()) {
+            return a;
+        }
+        int ac = (int) ((ar >>> TOP_FRACTION_BITS) & EXPONENT_MASK);
+        int bc = (int) ((br >>> TOP_FRACTION_BITS) & EXPONENT_MASK);
+        int gap = ac - bc;
+        if (gap >= PRECISION + 2) {
+            return a;
+        }
+        if (gap <= -(PRECISION + 2)) {
+            return b.immutableWithTop(bResultTop);
+        }
+        long atop = (ar & FRACTION_MASK) | (ac == 0 ? 0 : HIDDEN_BIT);
+        long btop = (br & FRACTION_MASK) | (bc == 0 ? 0 : HIDDEN_BIT);
+        boolean adding = an == bn;
+        if (ac == bc || (ac | bc) == 1) {
+            return addEqualMixed(a, b, atop, btop, an, bn, ac, bc);
+        }
+        if (ac != 0 && bc != 0) {
+            int distance = Math.abs(gap);
+            boolean aHigh = gap > 0;
+            if (distance == PRECISION + 1) {
+                if (!adding && (aHigh ? a.emptyFraction() && !b.emptyFraction()
+                        : b.emptyFraction() && !a.emptyFraction())) {
+                    return Binary1280.belowNormalPowerOfTwo(aHigh ? an : bn, Math.max(ac, bc));
+                }
+                return aHigh ? a : b.immutableWithTop(bResultTop);
+            }
+            if (distance < Long.SIZE) {
+                int count = (PRECISION + distance + (adding ? 1 : 0) + Long.SIZE - 1) / Long.SIZE;
+                long[] exact = new long[count];
+                Binary1280MixedWords.combine(exact, count, a, atop, b, btop,
+                        Math.max(gap, 0), Math.max(-gap, 0), adding, aHigh);
+                return roundDyadic(aHigh ? an : bn, exact, Math.min(ac, bc) - (long) BIAS - FRACTION_BITS);
+            }
+        }
+        long[] am = magnitude(a), bm = magnitude(b);
+        long aq = a.scaleExponent(), bq = b.scaleExponent();
+        long ae = exponent(am, aq), be = exponent(bm, bq);
+        if (ae - be >= PRECISION + 2) {
+            return a;
+        }
+        if (be - ae >= PRECISION + 2) {
+            return b.immutableWithTop(bResultTop);
+        }
+        return sum(am, aq, ae, an, bm, bq, be, bn);
+    }
+
+    private static Binary1280 addEqualMixed(Binary1280 a, MutableBinary1280 b, long atop, long btop,
+            boolean an, boolean bn, int ac, int bc) {
+        int encoded = Math.max(ac, bc);
+        if (an == bn) {
+            if (encoded == EXPONENT_MASK - 1) {
+                return infinity(an);
+            }
+            long[] exact = new long[WORDS];
+            Binary1280MixedWords.combine(exact, WORDS, a, atop, b, btop, 0, 0, true, true);
+            if (ac == bc && ac != 0 || (exact[WORDS - 1] & (HIDDEN_BIT << 1)) != 0) {
+                return encodeCarriedSum(exact, an, encoded + 1);
+            }
+            exact[WORDS - 1] |= an ? Long.MIN_VALUE : 0;
+            return raw(exact);
+        }
+        int highest = Binary1280MixedWords.highestDifferent(a, atop, b, btop);
+        if (highest < 0) {
+            return Binary1280.ZERO;
+        }
+        long aw = finiteWord(a, atop, highest), bw = finiteWord(b, btop, highest);
+        boolean aLarger = Long.compareUnsigned(aw, bw) > 0, negative = aLarger ? an : bn;
+        if (highest == 0) {
+            return fromExactWord(negative, aLarger ? aw - bw : bw - aw, Math.max(0, encoded - 1));
+        }
+        long[] exact = new long[WORDS];
+        Binary1280MixedWords.combine(exact, highest + 1, a, atop, b, btop, 0, 0, false, aLarger);
+        return encodeDifference(exact, negative, encoded);
+    }
+
     /** 两个正常数指数差为 p+1，只有从二次幂朝零越过下侧中点时改变幅值。 */
     private static Binary1280 addAtFarBoundary(Binary1280 high, long highRaw, int highEncoded,
             Binary1280 low, boolean oppositeSigns, boolean flipHigh) {
@@ -142,7 +234,11 @@ final class Binary1280Arithmetic {
         }
         long[] result = aLarger ? subtractEqualScale(a, atop, b, btop, highest)
                 : subtractEqualScale(b, btop, a, atop, highest);
-        if (encoded == 1) {
+        return encodeDifference(result, negative, encoded);
+    }
+
+    private static Binary1280 encodeDifference(long[] result, boolean negative, int encoded) {
+        if (encoded <= 1) {
             result[WORDS - 1] |= negative ? Long.MIN_VALUE : 0;
             return raw(result);
         }
@@ -193,6 +289,10 @@ final class Binary1280Arithmetic {
     }
 
     private static long finiteWord(Binary1280 value, long top, int index) {
+        return index == WORDS - 1 ? top : value.getRawLong(WORDS - 1 - index);
+    }
+
+    private static long finiteWord(MutableBinary1280 value, long top, int index) {
         return index == WORDS - 1 ? top : value.getRawLong(WORDS - 1 - index);
     }
 
@@ -382,6 +482,91 @@ final class Binary1280Arithmetic {
         }
         Product product = multiplyFinite(a, b);
         return roundDyadic(negative, product.magnitude(), product.scale());
+    }
+
+    static Binary1280 multiply(Binary1280 a, MutableBinary1280 b) {
+        if (invalidProduct(a, b)) {
+            return Binary1280.NaN;
+        }
+        boolean negative = a.signBit() ^ b.signBit();
+        if (a.isInfinite() || b.isInfinite()) {
+            return infinity(negative);
+        }
+        if (a.isZero() || b.isZero()) {
+            return zero(negative);
+        }
+        long aw = a.compactNormalSignificand();
+        if (aw != 0) {
+            long bw = b.compactNormalSignificand();
+            if (bw != 0) {
+                long scale = a.scaleExponent() + b.scaleExponent() + 2L * (PRECISION - Long.SIZE);
+                return multiplyShortWords(negative, aw, bw, scale);
+            }
+            return multiplyWordByValue(negative, aw, a.scaleExponent() + PRECISION - Long.SIZE, b);
+        }
+        boolean aDense = a.getRawLong(WORDS - 1) != 0, bDense = b.getRawLong(WORDS - 1) != 0;
+        if (aDense && bDense && a.isNormal() && b.isNormal()) {
+            long scale = a.scaleExponent() + b.scaleExponent();
+            long exponentSum = scale + 2L * FRACTION_BITS;
+            if (exponentSum >= EMIN && exponentSum < EMAX) {
+                return multiplyBoundedHigh(negative, a, magnitude(b), scale);
+            }
+        }
+        long bw = b.compactNormalSignificand();
+        if (bw != 0) {
+            return multiplyWordByValue(negative, bw, b.scaleExponent() + PRECISION - Long.SIZE, a);
+        }
+        if (aDense && !bDense && a.isNormal()) {
+            long low = b.compact65NormalLow();
+            if (low != 0) {
+                return multiply65ByDense(negative, low, b.scaleExponent(), a);
+            }
+        }
+        if (bDense && !aDense && b.isNormal()) {
+            long low = a.compact65NormalLow();
+            if (low != 0) {
+                long[] product = new long[WORDS + 1];
+                multiply65Words(product, low, b);
+                return roundOwnedWord65Product(negative, product,
+                        a.scaleExponent() + b.scaleExponent() + PRECISION - 65L);
+            }
+        }
+        Product product = multiplyFinite(a, b);
+        return roundDyadic(negative, product.magnitude(), product.scale());
+    }
+
+    private static boolean invalidProduct(Binary1280 a, MutableBinary1280 b) {
+        return a.isNaN() || b.isNaN() || a.isZero() && b.isInfinite() || a.isInfinite() && b.isZero();
+    }
+
+    private static Binary1280 multiplyWordByValue(boolean negative, long word, long wordScale, MutableBinary1280 value) {
+        long top = value.getSignificandLong(0);
+        int first = lowZeroGroups(value), last = lastNonzeroGroup(value, top, first);
+        long[] product = new long[last - first + 2];
+        long carry = 0;
+        for (int i = first; i <= last; i++) {
+            long part = finiteWord(value, top, i);
+            long low = word * part, next = low + carry;
+            product[i - first] = next;
+            carry = Math.unsignedMultiplyHigh(word, part) + (Long.compareUnsigned(next, low) < 0 ? 1 : 0);
+        }
+        product[product.length - 1] = carry;
+        return roundDyadic(negative, product, value.scaleExponent() + wordScale + (long) first * Long.SIZE);
+    }
+
+    private static void multiply65Words(long[] product, long low, MutableBinary1280 dense) {
+        long top = (dense.getRawLong(0) & FRACTION_MASK) | HIDDEN_BIT;
+        long carry = 0, previous = 0;
+        for (int i = 0; i < WORDS; i++) {
+            long word = finiteWord(dense, top, i);
+            long lo = low * word;
+            long sum = lo + previous, next = sum + carry;
+            carry = Math.unsignedMultiplyHigh(low, word) + (Long.compareUnsigned(sum, lo) < 0 ? 1 : 0)
+                    + (Long.compareUnsigned(next, sum) < 0 ? 1 : 0);
+            product[i] = next;
+            previous = word;
+        }
+        product[WORDS] = carry + previous;
     }
 
     private static Binary1280 multiply65IfDense(boolean negative, Binary1280 a, Binary1280 b) {
@@ -578,6 +763,14 @@ final class Binary1280Arithmetic {
         return new Product(UnsignedWords.multiply(am, bm), scale);
     }
 
+    private static Product multiplyFinite(Binary1280 a, MutableBinary1280 b) {
+        int az = lowZeroGroups(a), bz = lowZeroGroups(b);
+        long[] am = magnitudeRange(a, a.getSignificandLong(0), az);
+        long[] bm = magnitudeRange(b, b.getSignificandLong(0), bz);
+        long scale = a.scaleExponent() + b.scaleExponent() + 64L * (az + bz);
+        return new Product(UnsignedWords.multiply(am, bm), scale);
+    }
+
     /** 输入非零；最低可能的非零组由调用方用于修正位权。 */
     private static int lowZeroGroups(Binary1280 value) {
         int index = 0;
@@ -596,6 +789,31 @@ final class Binary1280Arithmetic {
     }
 
     private static long[] magnitudeRange(Binary1280 value, long top, int first) {
+        int last = lastNonzeroGroup(value, top, first);
+        long[] result = new long[last - first + 1];
+        for (int i = first; i <= last; i++) {
+            result[i - first] = finiteWord(value, top, i);
+        }
+        return result;
+    }
+
+    private static int lowZeroGroups(MutableBinary1280 value) {
+        int index = 0;
+        while (index < WORDS - 1 && value.getRawLong(WORDS - 1 - index) == 0) {
+            index++;
+        }
+        return index;
+    }
+
+    private static int lastNonzeroGroup(MutableBinary1280 value, long top, int first) {
+        int last = WORDS - 1;
+        while (last > first && finiteWord(value, top, last) == 0) {
+            last--;
+        }
+        return last;
+    }
+
+    private static long[] magnitudeRange(MutableBinary1280 value, long top, int first) {
         int last = lastNonzeroGroup(value, top, first);
         long[] result = new long[last - first + 1];
         for (int i = first; i <= last; i++) {
@@ -626,17 +844,62 @@ final class Binary1280Arithmetic {
         if (pe >= EMAX + 2L) {
             return infinity(negative);
         }
-        long[] cm = magnitude(c);
-        long cq = c.scaleExponent(), ce = exponent(cm, cq);
+        Binary1280 result = finishFma(product, pe, negative, magnitude(c), c.scaleExponent(), c.signBit());
+        return result == null ? c : result;
+    }
+
+    static Binary1280 fmaMixed(Binary<?> a, Binary<?> b, Binary<?> c) {
+        if (c.isNaN() || a.isNaN() || b.isNaN() || a.isZero() && b.isInfinite() || a.isInfinite() && b.isZero()) {
+            return Binary1280.NaN;
+        }
+        boolean negative = a.signBit() ^ b.signBit();
+        if (a.isInfinite() || b.isInfinite()) {
+            return c.isInfinite() && negative != c.signBit() ? Binary1280.NaN : infinity(negative);
+        }
+        if (c.isInfinite()) {
+            return infinity(c.signBit());
+        }
+        if (a.isZero() || b.isZero()) {
+            return c.isZero() ? zero(negative && c.signBit()) : finishNative(c);
+        }
+        int az = nativeLowZeroGroups(a), bz = nativeLowZeroGroups(b);
+        long[] am = nativeMagnitudeRange(a, az), bm = nativeMagnitudeRange(b, bz);
+        long scale = a.scaleExponent() + b.scaleExponent() + 64L * (az + bz);
+        Product product = new Product(UnsignedWords.multiply(am, bm), scale);
+        if (c.isZero()) {
+            return roundDyadic(negative, product.magnitude(), product.scale());
+        }
+        long pe = exponent(product.magnitude(), product.scale());
+        if (pe >= EMAX + 2L) {
+            return infinity(negative);
+        }
+        Binary1280 result = finishFma(product, pe, negative, nativeMagnitude(c), c.scaleExponent(), c.signBit());
+        return result == null ? finishNative(c) : result;
+    }
+
+    private static int nativeLowZeroGroups(Binary<?> value) {
+        return value instanceof Binary1280 immutable ? lowZeroGroups(immutable)
+                : lowZeroGroups((MutableBinary1280) value);
+    }
+
+    private static long[] nativeMagnitudeRange(Binary<?> value, int first) {
+        return value instanceof Binary1280 immutable ? magnitudeRange(immutable, immutable.getSignificandLong(0), first)
+                : magnitudeRange((MutableBinary1280) value, value.getSignificandLong(0), first);
+    }
+
+    /** A null result means the original addend is unchanged. */
+    private static Binary1280 finishFma(Product product, long pe, boolean negative,
+            long[] cm, long cq, boolean cNegative) {
+        long ce = exponent(cm, cq);
         long difference = pe - ce;
         if (difference <= -(PRECISION + 2)) {
-            return c;
+            return null;
         }
         // 尾项小于乘积的最低位间距，只会改变精确中点的舍入方向。
         if (difference >= 2 * PRECISION + 1) {
-            return roundDyadic(negative, product.magnitude(), product.scale(), negative == c.signBit() ? 1 : -1);
+            return roundDyadic(negative, product.magnitude(), product.scale(), negative == cNegative ? 1 : -1);
         }
-        return sum(product.magnitude(), product.scale(), pe, negative, cm, cq, ce, c.signBit());
+        return sum(product.magnitude(), product.scale(), pe, negative, cm, cq, ce, cNegative);
     }
 
     static Binary1280 divide(Binary1280 a, Binary1280 b) {
@@ -651,8 +914,26 @@ final class Binary1280Arithmetic {
             return zero(negative);
         }
         long[] am = magnitude(a), bm = magnitude(b);
+        return divideFinite(negative, am, bm, a.scaleExponent() - b.scaleExponent());
+    }
+
+    static Binary1280 divide(Binary1280 a, MutableBinary1280 b) {
+        if (a.isNaN() || b.isNaN() || a.isZero() && b.isZero() || a.isInfinite() && b.isInfinite()) {
+            return Binary1280.NaN;
+        }
+        boolean negative = a.signBit() ^ b.signBit();
+        if (a.isInfinite() || b.isZero()) {
+            return infinity(negative);
+        }
+        if (a.isZero() || b.isInfinite()) {
+            return zero(negative);
+        }
+        return divideFinite(negative, magnitude(a), magnitude(b), a.scaleExponent() - b.scaleExponent());
+    }
+
+    private static Binary1280 divideFinite(boolean negative, long[] am, long[] bm, long scale) {
         int az = trailingZeros(am), bz = trailingZeros(bm);
-        long scale = a.scaleExponent() - b.scaleExponent() + az - bz;
+        scale += az - bz;
         am = removeLowZeros(am, az);
         bm = removeLowZeros(bm, bz);
         return bm.length == 1 && bm[0] == 1 ? roundDyadic(negative, am, scale)
@@ -676,11 +957,45 @@ final class Binary1280Arithmetic {
         }
         long[] am = magnitude(a), bm = magnitude(b);
         long aq = a.scaleExponent(), bq = b.scaleExponent();
-        long ae = exponent(am, aq), be = exponent(bm, bq);
-        long scale = Math.min(aq, bq);
-        if (nearest ? atMostHalf(am, aq, ae, bm, bq, be) : ae < be) {
+        if (remainderKeepsDividend(am, aq, bm, bq, nearest)) {
             return a;
         }
+        return remainderFinite(am, aq, bm, bq, a.signBit(), nearest);
+    }
+
+    static Binary1280 remainderMixed(Binary<?> a, Binary<?> b, boolean nearest) {
+        if (a.isNaN() || b.isNaN() || a.isInfinite() || b.isZero()) {
+            return Binary1280.NaN;
+        }
+        if (a.isZero()) {
+            return zero(a.signBit());
+        }
+        if (b.isInfinite()) {
+            return finishNative(a);
+        }
+        long[] am = nativeMagnitude(a), bm = nativeMagnitude(b);
+        long aq = a.scaleExponent(), bq = b.scaleExponent();
+        if (remainderKeepsDividend(am, aq, bm, bq, nearest)) {
+            return finishNative(a);
+        }
+        return remainderFinite(am, aq, bm, bq, a.signBit(), nearest);
+    }
+
+    private static Binary1280 finishNative(Binary<?> value) {
+        if (value instanceof Binary1280 immutable) {
+            return immutable;
+        }
+        MutableBinary1280 mutable = (MutableBinary1280) value;
+        return mutable.immutableWithTop(mutable.getRawLong(0));
+    }
+
+    private static boolean remainderKeepsDividend(long[] am, long aq, long[] bm, long bq, boolean nearest) {
+        long ae = exponent(am, aq), be = exponent(bm, bq);
+        return nearest ? atMostHalf(am, aq, ae, bm, bq, be) : ae < be;
+    }
+
+    private static Binary1280 remainderFinite(long[] am, long aq, long[] bm, long bq, boolean negative, boolean nearest) {
+        long scale = Math.min(aq, bq);
         long shift = aq - bq;
         long[] residue;
         boolean odd;
@@ -704,7 +1019,6 @@ final class Binary1280Arithmetic {
                 residue = UnsignedWords.subtract(residue, bm);
             }
         }
-        boolean negative = a.signBit();
         if (nearest) {
             int half = -UnsignedWords.compareShifted(bm, residue, 1);
             if (half > 0 || half == 0 && odd) {
@@ -731,8 +1045,23 @@ final class Binary1280Arithmetic {
         if (value.isZero() || value.isInfinite()) {
             return value;
         }
-        long[] magnitude = magnitude(value);
-        long scale = value.scaleExponent();
+        return sqrtFinite(magnitude(value), value.scaleExponent());
+    }
+
+    static Binary1280 sqrt(MutableBinary1280 value) {
+        if (value.isNaN() || value.signBit() && !value.isZero()) {
+            return Binary1280.NaN;
+        }
+        if (value.isZero()) {
+            return zero(value.signBit());
+        }
+        if (value.isInfinite()) {
+            return Binary1280.POSITIVE_INFINITY;
+        }
+        return sqrtFinite(magnitude(value), value.scaleExponent());
+    }
+
+    private static Binary1280 sqrtFinite(long[] magnitude, long scale) {
         long quantum = Math.floorDiv(exponent(magnitude, scale), 2) - FRACTION_BITS;
         int shift = Math.toIntExact(scale - 2 * quantum);
         long[] root = new long[WORDS], residue = new long[WORDS], trial = new long[WORDS];

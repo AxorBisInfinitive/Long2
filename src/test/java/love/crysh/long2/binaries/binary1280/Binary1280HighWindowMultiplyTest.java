@@ -163,5 +163,6 @@ class Binary1280HighWindowMultiplyTest {
         MutableBinary1280 x = MutableBinary1280.of(a), y = MutableBinary1280.of(b);
         assertArrayEquals(bits, x.multiplyAssign(y).toBytes());
         assertArrayEquals(bits, y.multiplyAssign(x.set(a)).toBytes());
+        BinaryInteroperabilityTest.checkMixedMultiply(bits, a, b);
     }
 }

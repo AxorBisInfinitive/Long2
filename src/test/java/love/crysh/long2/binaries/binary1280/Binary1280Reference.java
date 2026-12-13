@@ -110,11 +110,40 @@ final class Binary1280Reference {
         Dyadic x = decode(a), y = decode(b);
         long shift = x.scale() - y.scale();
         if (shift < 0) {
+            if (y.magnitude().bitLength() - shift > x.magnitude().bitLength()) {
+                return a;
+            }
             BigInteger denominator = y.magnitude().shiftLeft(Math.toIntExact(-shift));
             return round(x.negative(), x.magnitude().mod(denominator), ONE, x.scale());
         }
         BigInteger factor = BigInteger.TWO.modPow(BigInteger.valueOf(shift), y.magnitude());
         BigInteger residue = x.magnitude().multiply(factor).mod(y.magnitude());
         return round(x.negative(), residue, ONE, y.scale());
+    }
+
+    static Binary1280 nearestEvenRemainder(Binary1280 a, Binary1280 b) {
+        Dyadic x = decode(a), y = decode(b);
+        long scale = Math.min(x.scale(), y.scale());
+        long shift = x.scale() - y.scale();
+        BigInteger denominator = y.magnitude();
+        BigInteger quotient, residue;
+        if (shift < 0) {
+            if (denominator.bitLength() - shift > x.magnitude().bitLength() + 1L) {
+                return a;
+            }
+            denominator = denominator.shiftLeft(Math.toIntExact(-shift));
+            BigInteger[] qr = x.magnitude().divideAndRemainder(denominator);
+            quotient = qr[0];
+            residue = qr[1];
+        } else {
+            BigInteger modulus = denominator.shiftLeft(1);
+            BigInteger factor = BigInteger.TWO.modPow(BigInteger.valueOf(shift), modulus);
+            BigInteger[] qr = x.magnitude().multiply(factor).mod(modulus).divideAndRemainder(denominator);
+            quotient = qr[0];
+            residue = qr[1];
+        }
+        int half = residue.shiftLeft(1).compareTo(denominator);
+        boolean adjust = half > 0 || half == 0 && quotient.testBit(0);
+        return round(x.negative() ^ adjust, adjust ? denominator.subtract(residue) : residue, ONE, scale);
     }
 }

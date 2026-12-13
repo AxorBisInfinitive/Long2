@@ -330,7 +330,11 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
 
     @Override
     public Binary1280 toImmutable() {
-        return Binary1280.fromRawBits(l0, l1, l2, l3, l4, l5, l6, l7, l8, l9,
+        return immutableWithTop(l0);
+    }
+
+    Binary1280 immutableWithTop(long top) {
+        return Binary1280.fromRawBits(top, l1, l2, l3, l4, l5, l6, l7, l8, l9,
                 l10, l11, l12, l13, l14, l15, l16, l17, l18, l19);
     }
 
@@ -419,7 +423,11 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     }
 
     private MutableBinary1280 setRawValue(Binary1280 value) {
-        writeRaw(value.getRawLong(0), value.getRawLong(1), value.getRawLong(2), value.getRawLong(3),
+        return writeFrom(value, value.getRawLong(0));
+    }
+
+    MutableBinary1280 writeFrom(Binary1280 value, long top) {
+        writeRaw(top, value.getRawLong(1), value.getRawLong(2), value.getRawLong(3),
                 value.getRawLong(4), value.getRawLong(5), value.getRawLong(6), value.getRawLong(7),
                 value.getRawLong(8), value.getRawLong(9), value.getRawLong(10), value.getRawLong(11),
                 value.getRawLong(12), value.getRawLong(13), value.getRawLong(14), value.getRawLong(15),
@@ -450,6 +458,12 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
 
     @Override
     public <U extends Object & Binary<?>> MutableBinary1280 add(U other) {
+        if (other instanceof MutableBinary1280 same) {
+            return add(same);
+        }
+        if (other instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.add(this, mixed, false);
+        }
         return add(compatibleOperand(other));
     }
 
@@ -461,6 +475,12 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
 
     @Override
     public <U extends Object & Binary<?>> MutableBinary1280 subtract(U other) {
+        if (other instanceof MutableBinary1280 same) {
+            return subtract(same);
+        }
+        if (other instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.add(this, mixed, true);
+        }
         return subtract(compatibleOperand(other));
     }
 
@@ -472,6 +492,12 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
 
     @Override
     public <U extends Object & Binary<?>> MutableBinary1280 multiply(U other) {
+        if (other instanceof MutableBinary1280 same) {
+            return multiply(same);
+        }
+        if (other instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.multiply(this, mixed);
+        }
         return multiply(compatibleOperand(other));
     }
 
@@ -483,6 +509,12 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
 
     @Override
     public <U extends Object & Binary<?>> MutableBinary1280 divide(U other) {
+        if (other instanceof MutableBinary1280 same) {
+            return divide(same);
+        }
+        if (other instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.divide(this, mixed);
+        }
         return divide(compatibleOperand(other));
     }
 
@@ -494,6 +526,12 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
 
     @Override
     public <U extends Object & Binary<?>> MutableBinary1280 remainder(U other) {
+        if (other instanceof MutableBinary1280 same) {
+            return remainder(same);
+        }
+        if (other instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.remainderMixed(this, mixed, false);
+        }
         return remainder(compatibleOperand(other));
     }
 
@@ -507,6 +545,16 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     private static MutableBinary1280 compatibleOperand(Binary<?> value) {
         requireCompatibleFormat(value);
         return value instanceof MutableBinary1280 mutable ? mutable : MutableBinary1280.of(value);
+    }
+
+    private MutableBinary1280 externalAssignOperand(Binary<?> value) {
+        readingExternal = true;
+        try {
+            requireCompatibleFormat(value);
+            return compatibleOperand(value);
+        } finally {
+            readingExternal = false;
+        }
     }
 
     @Override
@@ -539,8 +587,13 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     @Override
     public MutableBinary1280 addAssign(Binary<?> other) {
         checkMutationAllowed();
-        requireCompatibleFormat(other);
-        return addAssign(compatibleOperand(other));
+        if (other instanceof MutableBinary1280 same) {
+            return addAssign(same);
+        }
+        if (other instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.addAssign(this, mixed, false);
+        }
+        return addAssign(externalAssignOperand(other));
     }
 
     @Override
@@ -553,8 +606,13 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     @Override
     public MutableBinary1280 subtractAssign(Binary<?> other) {
         checkMutationAllowed();
-        requireCompatibleFormat(other);
-        return subtractAssign(compatibleOperand(other));
+        if (other instanceof MutableBinary1280 same) {
+            return subtractAssign(same);
+        }
+        if (other instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.addAssign(this, mixed, true);
+        }
+        return subtractAssign(externalAssignOperand(other));
     }
 
     @Override
@@ -567,8 +625,13 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     @Override
     public MutableBinary1280 multiplyAssign(Binary<?> other) {
         checkMutationAllowed();
-        requireCompatibleFormat(other);
-        return multiplyAssign(compatibleOperand(other));
+        if (other instanceof MutableBinary1280 same) {
+            return multiplyAssign(same);
+        }
+        if (other instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.multiplyAssign(this, mixed);
+        }
+        return multiplyAssign(externalAssignOperand(other));
     }
 
     @Override
@@ -581,8 +644,13 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     @Override
     public MutableBinary1280 divideAssign(Binary<?> other) {
         checkMutationAllowed();
-        requireCompatibleFormat(other);
-        return divideAssign(compatibleOperand(other));
+        if (other instanceof MutableBinary1280 same) {
+            return divideAssign(same);
+        }
+        if (other instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.divideAssign(this, mixed);
+        }
+        return divideAssign(externalAssignOperand(other));
     }
 
     @Override
@@ -595,8 +663,13 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     @Override
     public MutableBinary1280 remainderAssign(Binary<?> other) {
         checkMutationAllowed();
-        requireCompatibleFormat(other);
-        return remainderAssign(compatibleOperand(other));
+        if (other instanceof MutableBinary1280 same) {
+            return remainderAssign(same);
+        }
+        if (other instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.remainderAssign(this, mixed, false);
+        }
+        return remainderAssign(externalAssignOperand(other));
     }
 
     @Override
@@ -609,8 +682,13 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     @Override
     public MutableBinary1280 ieeeRemainderAssign(Binary<?> other) {
         checkMutationAllowed();
-        requireCompatibleFormat(other);
-        return ieeeRemainderAssign(compatibleOperand(other));
+        if (other instanceof MutableBinary1280 same) {
+            return ieeeRemainderAssign(same);
+        }
+        if (other instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.remainderAssign(this, mixed, true);
+        }
+        return ieeeRemainderAssign(externalAssignOperand(other));
     }
 
     @Override
@@ -626,9 +704,23 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
         checkMutationAllowed();
         Objects.requireNonNull(multiplier);
         Objects.requireNonNull(addend);
-        requireCompatibleFormat(multiplier);
-        requireCompatibleFormat(addend);
-        return fmaAssign(compatibleOperand(multiplier), compatibleOperand(addend));
+        if (multiplier instanceof MutableBinary1280 b && addend instanceof MutableBinary1280 c) {
+            return fmaAssign(b, c);
+        }
+        if (isNative(multiplier) && isNative(addend)) {
+            return MutableBinary1280Arithmetic.fmaAssignMixed(this, multiplier, addend);
+        }
+        MutableBinary1280 b, c;
+        readingExternal = true;
+        try {
+            requireCompatibleFormat(multiplier);
+            requireCompatibleFormat(addend);
+            b = compatibleOperand(multiplier);
+            c = compatibleOperand(addend);
+        } finally {
+            readingExternal = false;
+        }
+        return fmaAssign(b, c);
     }
 
     @Override
@@ -680,6 +772,13 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
         Objects.requireNonNull(multiplicand);
         Objects.requireNonNull(multiplier);
         Objects.requireNonNull(addend);
+        if (multiplicand instanceof MutableBinary1280 a && multiplier instanceof MutableBinary1280 b
+                && addend instanceof MutableBinary1280 c) {
+            return fma(a, b, c);
+        }
+        if (isNative(multiplicand) && isNative(multiplier) && isNative(addend)) {
+            return MutableBinary1280Arithmetic.fmaMixed(multiplicand, multiplier, addend);
+        }
         requireCompatibleFormat(multiplicand);
         requireCompatibleFormat(multiplier);
         requireCompatibleFormat(addend);
@@ -698,6 +797,12 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     public static MutableBinary1280 ieeeRemainder(Binary<?> dividend, Binary<?> divisor) {
         Objects.requireNonNull(dividend);
         Objects.requireNonNull(divisor);
+        if (dividend instanceof MutableBinary1280 a && divisor instanceof MutableBinary1280 b) {
+            return ieeeRemainder(a, b);
+        }
+        if (isNative(dividend) && isNative(divisor)) {
+            return MutableBinary1280Arithmetic.remainderMixed(dividend, divisor, true);
+        }
         requireCompatibleFormat(dividend);
         requireCompatibleFormat(divisor);
         return MutableBinary1280Arithmetic.remainder(
@@ -710,6 +815,12 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     }
 
     public static MutableBinary1280 sqrt(Binary<?> value) {
+        if (value instanceof MutableBinary1280 same) {
+            return sqrt(same);
+        }
+        if (value instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.sqrt(mixed);
+        }
         return MutableBinary1280Arithmetic.sqrt(compatibleOperand(value));
     }
 
@@ -718,6 +829,12 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     }
 
     public static MutableBinary1280 scalb(Binary<?> value, long scaleFactor) {
+        if (value instanceof MutableBinary1280 same) {
+            return scalb(same, scaleFactor);
+        }
+        if (value instanceof Binary1280 mixed) {
+            return MutableBinary1280Arithmetic.scalb(mixed, scaleFactor);
+        }
         return MutableBinary1280Arithmetic.scalb(compatibleOperand(value), scaleFactor);
     }
 
@@ -726,6 +843,13 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     }
 
     public static MutableBinary1280 abs(Binary<?> value) {
+        if (value instanceof MutableBinary1280 same) {
+            return abs(same);
+        }
+        if (value instanceof Binary1280 mixed) {
+            MutableBinary1280 result = empty();
+            return mixed.isNaN() ? result.setCanonicalNaN() : result.writeFrom(mixed, mixed.getRawLong(0) & Long.MAX_VALUE);
+        }
         return MutableBinary1280Arithmetic.sign(compatibleOperand(value), true);
     }
 

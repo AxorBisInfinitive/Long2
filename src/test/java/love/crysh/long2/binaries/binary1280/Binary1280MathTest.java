@@ -81,6 +81,7 @@ class Binary1280MathTest {
         MutableBinary1280 ma = MutableBinary1280.of(a), mb = MutableBinary1280.of(b), mc = MutableBinary1280.of(c);
         assertArrayEquals(expected, MutableBinary1280.fma(ma, mb, mc).toBytes());
         assertArrayEquals(expected, ma.fmaAssign(mb, mc).toBytes());
+        BinaryInteroperabilityTest.checkMixedFma(expected, a, b, c);
     }
 
     @Test

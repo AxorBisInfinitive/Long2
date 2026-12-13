@@ -51,6 +51,11 @@ class MutableBinary1280Test {
             assertArrayEquals(expected, cold.set(numerator).divideAssign(other).toBytes());
             assertNull(scratch.get(cold));
             assertEquals(90, ((long[]) words.get(cold)).length, "20 dividend words + 10 normalized divisor words");
+            MutableBinary1280 mixed = MutableBinary1280.of(numerator.toBytes());
+            assertSame(mixed, mixed.divideAssign(divisor));
+            assertArrayEquals(expected, mixed.toBytes());
+            assertNull(scratch.get(mixed));
+            assertEquals(90, ((long[]) words.get(mixed)).length);
         }
     }
 
@@ -66,6 +71,10 @@ class MutableBinary1280Test {
         assertSame(target, target.divideAssign(two));
         assertEquals(pure, target);
         assertEquals(WORDS, ((long[]) scratch.get(target)).length);
+        MutableBinary1280 mixed = MutableBinary1280.of(6);
+        assertSame(mixed, mixed.divideAssign(Binary1280.of(2)));
+        assertEquals(pure, mixed);
+        assertEquals(WORDS, ((long[]) scratch.get(mixed)).length);
 
         MutableBinary1280 three = MutableBinary1280.of(3);
         MutableBinary1280 large = MutableBinary1280.of(Binary1280.MAX_VALUE);
@@ -106,6 +115,11 @@ class MutableBinary1280Test {
             assertSame(target, target.fmaAssign(multiplier, addend));
             assertArrayEquals(expected, target.toBytes());
             assertEquals(capacities[i], ((long[]) scratch.get(target)).length);
+            MutableBinary1280 mixed = MutableBinary1280.of(three.toBytes());
+            Binary<?> mixedAddend = i == 3 ? mixed : addends[i];
+            assertSame(mixed, mixed.fmaAssign(four, mixedAddend));
+            assertArrayEquals(expected, mixed.toBytes());
+            assertEquals(capacities[i], ((long[]) scratch.get(mixed)).length);
         }
 
         Binary1280 dense = normal(false, 0, BigInteger.ONE), tail = power(-2 * PRECISION);

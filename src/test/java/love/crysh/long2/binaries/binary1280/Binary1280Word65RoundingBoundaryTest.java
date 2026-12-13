@@ -63,5 +63,6 @@ class Binary1280Word65RoundingBoundaryTest {
         byte[] expected = multiply(a, b).toBytes();
         assertArrayEquals(expected, a.multiply(b).toBytes());
         assertArrayEquals(expected, b.multiply(a).toBytes());
+        BinaryInteroperabilityTest.checkMixedMultiply(expected, a, b);
     }
 }

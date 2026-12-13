@@ -241,6 +241,9 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
         if (value instanceof Binary1280 same) {
             return same;
         }
+        if (value instanceof MutableBinary1280 mutable) {
+            return mutable.immutableWithTop(mutable.getRawLong(0));
+        }
         int precision = value.format().precision();
         long scale = value.scaleExponent();
         long maximumExponent = scale + precision - 1L;
@@ -313,6 +316,28 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
     boolean emptyFraction() {
         return ((l0 & FRACTION_MASK) | l1 | l2 | l3 | l4 | l5 | l6 | l7 | l8 | l9
                 | l10 | l11 | l12 | l13 | l14 | l15 | l16 | l17 | l18 | l19) == 0;
+    }
+
+    void copyLowerWords(long[] out, int offset) {
+        out[offset] = l19;
+        out[offset + 1] = l18;
+        out[offset + 2] = l17;
+        out[offset + 3] = l16;
+        out[offset + 4] = l15;
+        out[offset + 5] = l14;
+        out[offset + 6] = l13;
+        out[offset + 7] = l12;
+        out[offset + 8] = l11;
+        out[offset + 9] = l10;
+        out[offset + 10] = l9;
+        out[offset + 11] = l8;
+        out[offset + 12] = l7;
+        out[offset + 13] = l6;
+        out[offset + 14] = l5;
+        out[offset + 15] = l4;
+        out[offset + 16] = l3;
+        out[offset + 17] = l2;
+        out[offset + 18] = l1;
     }
 
     /** 有效数字能右移为单组的正常数返回其单组幅值，否则返回零。调用方已排除非有限值。 */
@@ -400,6 +425,12 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
 
     @Override
     public <U extends Object & Binary<?>> Binary1280 add(U other) {
+        if (other instanceof Binary1280 same) {
+            return add(same);
+        }
+        if (other instanceof MutableBinary1280 mixed) {
+            return Binary1280Arithmetic.add(this, mixed, false);
+        }
         return add(compatibleOperand(other));
     }
 
@@ -411,6 +442,12 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
 
     @Override
     public <U extends Object & Binary<?>> Binary1280 subtract(U other) {
+        if (other instanceof Binary1280 same) {
+            return subtract(same);
+        }
+        if (other instanceof MutableBinary1280 mixed) {
+            return Binary1280Arithmetic.add(this, mixed, true);
+        }
         return subtract(compatibleOperand(other));
     }
 
@@ -422,6 +459,12 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
 
     @Override
     public <U extends Object & Binary<?>> Binary1280 multiply(U other) {
+        if (other instanceof Binary1280 same) {
+            return multiply(same);
+        }
+        if (other instanceof MutableBinary1280 mixed) {
+            return Binary1280Arithmetic.multiply(this, mixed);
+        }
         return multiply(compatibleOperand(other));
     }
 
@@ -433,6 +476,12 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
 
     @Override
     public <U extends Object & Binary<?>> Binary1280 divide(U other) {
+        if (other instanceof Binary1280 same) {
+            return divide(same);
+        }
+        if (other instanceof MutableBinary1280 mixed) {
+            return Binary1280Arithmetic.divide(this, mixed);
+        }
         return divide(compatibleOperand(other));
     }
 
@@ -444,6 +493,12 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
 
     @Override
     public <U extends Object & Binary<?>> Binary1280 remainder(U other) {
+        if (other instanceof Binary1280 same) {
+            return remainder(same);
+        }
+        if (other instanceof MutableBinary1280 mixed) {
+            return Binary1280Arithmetic.remainderMixed(this, mixed, false);
+        }
         return remainder(compatibleOperand(other));
     }
 
@@ -465,6 +520,12 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
     public static Binary1280 ieeeRemainder(Binary<?> dividend, Binary<?> divisor) {
         Objects.requireNonNull(dividend);
         Objects.requireNonNull(divisor);
+        if (dividend instanceof Binary1280 a && divisor instanceof Binary1280 b) {
+            return ieeeRemainder(a, b);
+        }
+        if (isNative(dividend) && isNative(divisor)) {
+            return Binary1280Arithmetic.remainderMixed(dividend, divisor, true);
+        }
         Binary1280 left = compatibleOperand(dividend);
         Binary1280 right = compatibleOperand(divisor);
         return Binary1280Arithmetic.ieeeRemainder(left, right);
@@ -482,6 +543,12 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
         Objects.requireNonNull(multiplicand);
         Objects.requireNonNull(multiplier);
         Objects.requireNonNull(addend);
+        if (multiplicand instanceof Binary1280 a && multiplier instanceof Binary1280 b && addend instanceof Binary1280 c) {
+            return fma(a, b, c);
+        }
+        if (isNative(multiplicand) && isNative(multiplier) && isNative(addend)) {
+            return Binary1280Arithmetic.fmaMixed(multiplicand, multiplier, addend);
+        }
         Binary1280 a = compatibleOperand(multiplicand);
         Binary1280 b = compatibleOperand(multiplier);
         Binary1280 c = compatibleOperand(addend);
@@ -494,6 +561,12 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
     }
 
     public static Binary1280 sqrt(Binary<?> value) {
+        if (value instanceof Binary1280 same) {
+            return sqrt(same);
+        }
+        if (value instanceof MutableBinary1280 mixed) {
+            return Binary1280Arithmetic.sqrt(mixed);
+        }
         return Binary1280Arithmetic.sqrt(compatibleOperand(value));
     }
 
@@ -520,6 +593,35 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
     }
 
     public static Binary1280 scalb(Binary<?> value, long scaleFactor) {
+        if (value instanceof Binary1280 same) {
+            return scalb(same, scaleFactor);
+        }
+        if (value instanceof MutableBinary1280 mixed) {
+            if (mixed.isNaN()) {
+                return NaN;
+            }
+            boolean negative = mixed.signBit();
+            if (mixed.isInfinite()) {
+                return infinity(negative);
+            }
+            if (mixed.isZero()) {
+                return zero(negative);
+            }
+            long top = mixed.getRawLong(0);
+            long scale = mixed.scaleExponent();
+            int encoded = (int) ((top >>> TOP_FRACTION_BITS) & EXPONENT_MASK);
+            long exponent = scale + (encoded == 0 ? fractionBitLength(mixed, top) : PRECISION) - 1L;
+            if (scaleFactor > EMAX - exponent) {
+                return infinity(negative);
+            }
+            if (scaleFactor < QMIN - 1L - exponent) {
+                return zero(negative);
+            }
+            if (encoded != 0 && scaleFactor >= EMIN - exponent) {
+                return mixed.immutableWithTop(top + (scaleFactor << TOP_FRACTION_BITS));
+            }
+            return Binary1280Rounding.roundDyadic(negative, magnitude(mixed), scale + scaleFactor);
+        }
         return scalb(compatibleOperand(value), scaleFactor);
     }
 
@@ -530,6 +632,21 @@ public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
     }
 
     public static Binary1280 abs(Binary<?> value) {
+        if (value instanceof Binary1280 same) {
+            return abs(same);
+        }
+        if (value instanceof MutableBinary1280 mixed) {
+            if (mixed.isNaN()) {
+                return NaN;
+            }
+            if (mixed.isInfinite()) {
+                return POSITIVE_INFINITY;
+            }
+            if (mixed.isZero()) {
+                return ZERO;
+            }
+            return mixed.immutableWithTop(mixed.getRawLong(0) & Long.MAX_VALUE);
+        }
         return abs(compatibleOperand(value));
     }
 

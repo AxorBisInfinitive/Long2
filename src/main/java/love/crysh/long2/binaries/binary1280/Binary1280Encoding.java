@@ -1,5 +1,6 @@
 package love.crysh.long2.binaries.binary1280;
 
+import love.crysh.long2.Binary;
 
 final class Binary1280Encoding {
     static final int WORDS = 20;
@@ -17,6 +18,15 @@ final class Binary1280Encoding {
     private Binary1280Encoding() {
     }
 
+    static boolean isNative(Binary<?> value) {
+        return value instanceof Binary1280 || value instanceof MutableBinary1280;
+    }
+
+    /** Only called after an entry point verifies both supported concrete types. */
+    static long[] nativeMagnitude(Binary<?> value) {
+        return value instanceof Binary1280 immutable ? magnitude(immutable) : magnitude((MutableBinary1280) value);
+    }
+
     static long[] magnitude(Binary1280 value) {
         long[] words = new long[WORDS];
         words[WORDS - 1] = value.getSignificandLong(0);
@@ -24,6 +34,31 @@ final class Binary1280Encoding {
             words[i] = value.getRawLong(WORDS - 1 - i);
         }
         return words;
+    }
+
+    static long[] magnitude(MutableBinary1280 value) {
+        long[] words = new long[WORDS];
+        value.copyLowerWords(words, 0);
+        words[WORDS - 1] = value.getSignificandLong(0);
+        return words;
+    }
+
+    static int fractionBitLength(Binary1280 value, long top) {
+        int group = 0;
+        long word = top & FRACTION_MASK;
+        while (word == 0 && group < WORDS - 1) {
+            word = value.getRawLong(++group);
+        }
+        return (WORDS - group) * Long.SIZE - Long.numberOfLeadingZeros(word);
+    }
+
+    static int fractionBitLength(MutableBinary1280 value, long top) {
+        int group = 0;
+        long word = top & FRACTION_MASK;
+        while (word == 0 && group < WORDS - 1) {
+            word = value.getRawLong(++group);
+        }
+        return (WORDS - group) * Long.SIZE - Long.numberOfLeadingZeros(word);
     }
 
     static Binary1280 zero(boolean negative) {
