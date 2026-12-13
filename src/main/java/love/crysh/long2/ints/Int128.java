@@ -7,7 +7,7 @@ import love.crysh.long2.Int;
 import love.crysh.long2.IntMath;
 
 /** 位宽为 128-bit 的不可变有符号补码整数，以两个 long 保存完整位模式。 */
-public final class Int128 implements Int<Int128>, IntMath {
+public final class Int128 implements Int<Int128>, IntMath<Int128> {
     public static final Format FORMAT = new Format(128);
     public static final Int128 MAX_VALUE = new Int128(Long.MAX_VALUE, -1L);
     public static final Int128 MIN_VALUE = new Int128(Long.MIN_VALUE, 0L);
@@ -405,6 +405,39 @@ public final class Int128 implements Int<Int128>, IntMath {
                 + l0 * other.l1
                 + l1 * other.l0;
         return new Int128(high, low);
+    }
+
+    @Override
+    public Int128 mod(Int128 modulus) {
+        IntModular.requirePositiveModulus(modulus);
+        if (modulus.equals(ONE) || isZero()) {
+            return ZERO;
+        }
+        if (!isNegative() && compareTo(modulus) < 0) {
+            return this;
+        }
+        if (modulus.bitCount() == 1) {
+            return and(modulus.subtract(ONE));
+        }
+        return fromResidue(IntModular.mod(this, modulus));
+    }
+
+    @Override
+    public Int128 multiplyMod(Int128 other, Int128 modulus) {
+        Objects.requireNonNull(other, "other");
+        IntModular.requirePositiveModulus(modulus);
+        if (modulus.equals(ONE) || isZero() || other.isZero()) {
+            return ZERO;
+        }
+        if (modulus.bitCount() == 1) {
+            // 二次幂模数整除 2^W，乘积回绕不改变余数。
+            return multiply(other).and(modulus.subtract(ONE));
+        }
+        return fromResidue(IntModular.multiplyMod(this, other, modulus));
+    }
+
+    private static Int128 fromResidue(long[] words) {
+        return words.length == 0 ? ZERO : of(words.length == 1 ? 0 : words[1], words[0]);
     }
 
     @Override

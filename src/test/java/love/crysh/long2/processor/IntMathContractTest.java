@@ -49,7 +49,7 @@ class IntMathContractTest extends ProcessorTestSupport {
         String declaration = declarations[index];
         declarations[index] = switch (variant) {
             case "instance" -> declaration.replace("public static", "public");
-            case "wrongReturn" -> declaration.replace("static Target ", "static love.crysh.long2.IntMath ");
+            case "wrongReturn" -> declaration.replace("static Target ", "static love.crysh.long2.IntMath<?> ");
             default -> "";
         };
         String source = fixture(String.join("\n", declarations));
@@ -85,7 +85,53 @@ class IntMathContractTest extends ProcessorTestSupport {
         assertTrue(result.messages().contains("ofFloor(love.crysh.long2.Binary<?>"), result.messages());
     }
 
+    @Test
+    void acceptsSameTypeCallsAndGenericCapability() throws IOException {
+        assertCompiles("""
+                import love.crysh.long2.Int;
+                import love.crysh.long2.IntMath;
+                import love.crysh.long2.ints.Int128;
+                class Caller {
+                    Int128 concrete(Int128 a, Int128 b, Int128 m) { return a.mod(m).multiplyMod(b, m); }
+                    <T extends Int<T>> T capability(IntMath<T> a, T m) { return a.mod(m); }
+                    <T extends Int<T> & IntMath<T>> T square(T a, T m) { return a.multiplyMod(a, m); }
+                }
+                """);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"a.mod(b)", "a.multiplyMod(b, a)", "a.multiplyMod(a, b)"})
+    void rejectsCrossWidthOperands(String expression) throws IOException {
+        var result = compile("""
+                import love.crysh.long2.ints.Int128;
+                import love.crysh.long2.ints.Int256;
+                class Caller {
+                    Int128 invalid(Int128 a, Int256 b) { return %s; }
+                }
+                """.formatted(expression));
+        assertFalse(result.success(), result.messages());
+        assertTrue(result.messages().contains("Int256") && result.messages().contains("Int128"), result.messages());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mod(m)", "multiplyMod(m, m)"})
+    void coreIntDoesNotExposeModularArithmetic(String call) throws IOException {
+        var result = compile("""
+                import love.crysh.long2.Int;
+                class Caller {
+                    <T extends Int<T>> T invalid(T a, T m) { return a.%s; }
+                }
+                """.formatted(call));
+        assertFalse(result.success(), result.messages());
+        assertTrue(result.messages().contains(call.substring(0, call.indexOf('('))), result.messages());
+    }
+
     private static String fixture(String declarations) {
-        return "class Target implements love.crysh.long2.IntMath {\n" + declarations + "\n}\n";
+        return """
+                class Target implements love.crysh.long2.IntMath<love.crysh.long2.ints.Int128> {
+                    public love.crysh.long2.ints.Int128 mod(love.crysh.long2.ints.Int128 modulus) { return null; }
+                    public love.crysh.long2.ints.Int128 multiplyMod(
+                            love.crysh.long2.ints.Int128 other, love.crysh.long2.ints.Int128 modulus) { return null; }
+                """ + declarations + "\n}\n";
     }
 }

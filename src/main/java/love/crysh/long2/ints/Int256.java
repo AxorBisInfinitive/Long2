@@ -10,7 +10,7 @@ import love.crysh.long2.IntMath;
  * 位宽为 256-bit 的 {@link Int} 实现，以四个 long 保存完整位模式。
  * {@code l0} 为最高组，包含符号位；{@code l3} 为最低组。
  */
-public final class Int256 implements Int<Int256>, IntMath {
+public final class Int256 implements Int<Int256>, IntMath<Int256> {
     public static final Format FORMAT = new Format(256);
 
     private final long l0;
@@ -850,6 +850,39 @@ public final class Int256 implements Int<Int256>, IntMath {
                 + l0 * other.l3;
 
         return new Int256(r0, r1, r2, r3);
+    }
+
+    @Override
+    public Int256 mod(Int256 modulus) {
+        IntModular.requirePositiveModulus(modulus);
+        if (modulus.equals(ONE) || isZero()) {
+            return ZERO;
+        }
+        if (!isNegative() && compareTo(modulus) < 0) {
+            return this;
+        }
+        if (modulus.bitCount() == 1) {
+            return and(modulus.subtract(ONE));
+        }
+        return fromResidue(IntModular.mod(this, modulus));
+    }
+
+    @Override
+    public Int256 multiplyMod(Int256 other, Int256 modulus) {
+        Objects.requireNonNull(other, "other");
+        IntModular.requirePositiveModulus(modulus);
+        if (modulus.equals(ONE) || isZero() || other.isZero()) {
+            return ZERO;
+        }
+        if (modulus.bitCount() == 1) {
+            // 二次幂模数整除 2^W，乘积回绕不改变余数。
+            return multiply(other).and(modulus.subtract(ONE));
+        }
+        return fromResidue(IntModular.multiplyMod(this, other, modulus));
+    }
+
+    private static Int256 fromResidue(long[] words) {
+        return words.length == 0 ? ZERO : of(IntModular.toBigEndian(words, 4));
     }
 
     @Override
