@@ -24,7 +24,7 @@ mvn -f ap/pom.xml clean install
             <path>
                 <groupId>love.crysh.long2</groupId>
                 <artifactId>int-contract-processor</artifactId>
-                <version>0.2.2</version>
+                <version>0.2.3</version>
             </path>
         </annotationProcessorPaths>
         <annotationProcessors>

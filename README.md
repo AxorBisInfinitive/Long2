@@ -50,6 +50,6 @@ mvn -Pnumeric-text-extreme '-DargLine=-Xmx2g' test
 <dependency>
     <groupId>love.crysh.long2</groupId>
     <artifactId>Long2</artifactId>
-    <version>0.2.2</version>
+    <version>0.2.3</version>
 </dependency>
 ```
