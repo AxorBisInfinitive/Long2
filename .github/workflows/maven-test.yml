@@ -22,3 +22,7 @@ jobs:
         run: mvn -B -ntp -f ap/pom.xml install
       - name: Run Maven tests
         run: mvn -B -ntp test
+      - name: Check release packaging
+        run: |
+          mvn -B -ntp -Prelease -DskipTests -f ap/pom.xml package
+          mvn -B -ntp -Prelease -DskipTests package
