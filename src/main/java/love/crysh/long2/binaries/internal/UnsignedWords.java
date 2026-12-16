@@ -198,7 +198,7 @@ public final class UnsignedWords {
         return new Division(trim(quotient), remainder);
     }
 
-    /** 计算 (numerator << shift) / denominator 的商余数，调用方保证 shift 非负。 */
+    /** 计算 {@code (numerator << shift) / denominator} 的商余数，调用方保证 shift 非负。 */
     public static Division divideShifted(long[] numerator, int shift, long[] denominator) {
         if (shift == 0) {
             return divide(numerator, denominator);

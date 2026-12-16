@@ -130,7 +130,7 @@ public interface MutableBinary<T extends MutableBinary<T>> extends Binary<T> {
     /** 将当前值取负后写回；NaN 的处理遵循 {@link Binary#negate()}。 */
     T negateAssign();
 
-    /** 将当前值取绝对值后写回；NaN 的处理遵循 {@link BinaryMath#abs(BinaryMath)}。 */
+    /** 将当前值取绝对值后写回；NaN 的处理遵循 {@link BinaryMath#abs(Binary)}。 */
     T absAssign();
 
     /** 将当前值的正确舍入平方根写回。 */
