@@ -7,7 +7,7 @@
     <!-- Standalone Maven build, but the source lives inside Long2/ap. -->
     <groupId>love.crysh.long2</groupId>
     <artifactId>int-contract-processor</artifactId>
-    <version>0.2.2</version>
+    <version>0.2.3</version>
     <packaging>jar</packaging>
 
     <name>Long2 contract annotation processor</name>
