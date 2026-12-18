@@ -57,3 +57,24 @@ ImmutableBinary<?> snapshot = mutable.toImmutable();
 ImmutableBinary<?> immutableRoot = MathCore.sqrt(immutable);
 MutableBinary<?> mutableRoot = MathCore.sqrt(mutable);
 ```
+
+## 生成随机 Binary
+
+```java
+import java.util.random.RandomGenerator;
+import java.util.random.RandomGeneratorFactory;
+
+import love.crysh.long2.Long2Random;
+import love.crysh.long2.binaries.binary1280.Binary1280;
+import love.crysh.long2.binaries.binary1280.MutableBinary1280;
+
+RandomGenerator source = RandomGeneratorFactory.of("L64X1024MixRandom").create(1234L);
+Long2Random random = new Long2Random(source);
+
+Binary1280 sample = random.nextBinary1280();
+MutableBinary1280 mutable = random.nextMutableBinary1280();
+Binary1280 raw = random.nextRawBinary1280();
+```
+
+`nextBinary1280()` 和 `nextMutableBinary1280()` 在 `[0, 1)` 的等距网格上采样，步长为 `2^-1252`。
+`nextRawBinary1280()` 则原样使用随机编码，可能产生负数、无穷或 NaN。
