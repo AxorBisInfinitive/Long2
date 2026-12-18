@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import love.crysh.long2.Binary;
 import love.crysh.long2.BinaryMath;
+import love.crysh.long2.ImmutableBinary;
 import love.crysh.long2.Int;
 import love.crysh.long2.binaries.internal.BinaryComparison;
 import love.crysh.long2.binaries.internal.UnsignedWords;
@@ -30,7 +31,7 @@ import static love.crysh.long2.binaries.binary256.Binary256Rounding.shiftedWord;
  * 正常数补入隐含位后具有 237 位精度，指数偏置为 262143。
  * 加减与 FMA 的精确对齐均使用有界工作区，FMA 对齐幅值最多使用 12 个 long，不随指数差扩张。
  */
-public final class Binary256 implements Binary<Binary256>, BinaryMath {
+public final class Binary256 implements ImmutableBinary<Binary256>, BinaryMath {
     private static final long INFINITY_TOP = 0x7fff_f000_0000_0000L;
     private static final long NAN_TOP = 0x7fff_f800_0000_0000L;
 
@@ -44,55 +45,55 @@ public final class Binary256 implements Binary<Binary256>, BinaryMath {
     /**
      * 正零。
      *
-     * @see Binary#ZERO
+     * @see ImmutableBinary#ZERO
      */
     public static final Binary256 ZERO = new Binary256(0, 0, 0, 0);
     /**
      * 负零。
      *
-     * @see Binary#NEGATIVE_ZERO
+     * @see ImmutableBinary#NEGATIVE_ZERO
      */
     public static final Binary256 NEGATIVE_ZERO = new Binary256(Long.MIN_VALUE, 0, 0, 0);
     /**
      * 精确的一。
      *
-     * @see Binary#ONE
+     * @see ImmutableBinary#ONE
      */
     public static final Binary256 ONE = new Binary256(0x3fff_f000_0000_0000L, 0, 0, 0);
     /**
      * 最小非零正数，数值为 {@code 2^-262378}。
      *
-     * @see Binary#MIN_VALUE
+     * @see ImmutableBinary#MIN_VALUE
      */
     public static final Binary256 MIN_VALUE = new Binary256(0, 0, 0, 1);
     /**
      * 最小正常正数，数值为 {@code 2^-262142}。
      *
-     * @see Binary#MIN_NORMAL
+     * @see ImmutableBinary#MIN_NORMAL
      */
     public static final Binary256 MIN_NORMAL = new Binary256(HIDDEN_BIT, 0, 0, 0);
     /**
      * 最大有限正数。
      *
-     * @see Binary#MAX_VALUE
+     * @see ImmutableBinary#MAX_VALUE
      */
     public static final Binary256 MAX_VALUE = new Binary256(0x7fff_efff_ffff_ffffL, -1, -1, -1);
     /**
      * 正无穷。
      *
-     * @see Binary#POSITIVE_INFINITY
+     * @see ImmutableBinary#POSITIVE_INFINITY
      */
     public static final Binary256 POSITIVE_INFINITY = new Binary256(INFINITY_TOP, 0, 0, 0);
     /**
      * 负无穷。
      *
-     * @see Binary#NEGATIVE_INFINITY
+     * @see ImmutableBinary#NEGATIVE_INFINITY
      */
     public static final Binary256 NEGATIVE_INFINITY = new Binary256(INFINITY_TOP | Long.MIN_VALUE, 0, 0, 0);
     /**
      * 正的 quiet NaN，数值运算产生的 NaN 统一使用该编码。
      *
-     * @see Binary#NaN
+     * @see ImmutableBinary#NaN
      */
     public static final Binary256 NaN = new Binary256(NAN_TOP, 0, 0, 0);
 

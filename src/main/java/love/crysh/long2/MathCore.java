@@ -52,6 +52,24 @@ public final class MathCore {
         };
     }
 
+    public static ImmutableBinary<?> sqrt(ImmutableBinary<?> value) {
+        Objects.requireNonNull(value, "value");
+        return switch (value) {
+            case Binary256 v -> sqrt(v);
+            case Binary640 v -> sqrt(v);
+            case Binary1280 v -> sqrt(v);
+            default -> throw unsupported(value);
+        };
+    }
+
+    public static MutableBinary<?> sqrt(MutableBinary<?> value) {
+        Objects.requireNonNull(value, "value");
+        return switch (value) {
+            case MutableBinary1280 v -> sqrt(v);
+            default -> throw unsupported(value);
+        };
+    }
+
     public static Binary256 fma(Binary256 multiplicand, Binary256 multiplier, Binary256 addend) {
         return Binary256.fma(multiplicand, multiplier, addend);
     }
@@ -87,6 +105,40 @@ public final class MathCore {
         };
     }
 
+    public static ImmutableBinary<?> fma(
+            ImmutableBinary<?> multiplicand, ImmutableBinary<?> multiplier, ImmutableBinary<?> addend) {
+        Objects.requireNonNull(multiplicand, "multiplicand");
+        Objects.requireNonNull(multiplier, "multiplier");
+        Objects.requireNonNull(addend, "addend");
+        if (multiplicand.getClass() != multiplier.getClass() || multiplicand.getClass() != addend.getClass()) {
+            throw new IllegalArgumentException("FMA requires operands of the same Binary type: "
+                    + multiplicand.getClass().getName() + ", " + multiplier.getClass().getName()
+                    + ", " + addend.getClass().getName());
+        }
+        return switch (multiplicand) {
+            case Binary256 v -> fma(v, (Binary256) multiplier, (Binary256) addend);
+            case Binary640 v -> fma(v, (Binary640) multiplier, (Binary640) addend);
+            case Binary1280 v -> fma(v, (Binary1280) multiplier, (Binary1280) addend);
+            default -> throw unsupported(multiplicand);
+        };
+    }
+
+    public static MutableBinary<?> fma(
+            MutableBinary<?> multiplicand, MutableBinary<?> multiplier, MutableBinary<?> addend) {
+        Objects.requireNonNull(multiplicand, "multiplicand");
+        Objects.requireNonNull(multiplier, "multiplier");
+        Objects.requireNonNull(addend, "addend");
+        if (multiplicand.getClass() != multiplier.getClass() || multiplicand.getClass() != addend.getClass()) {
+            throw new IllegalArgumentException("FMA requires operands of the same Binary type: "
+                    + multiplicand.getClass().getName() + ", " + multiplier.getClass().getName()
+                    + ", " + addend.getClass().getName());
+        }
+        return switch (multiplicand) {
+            case MutableBinary1280 v -> fma(v, (MutableBinary1280) multiplier, (MutableBinary1280) addend);
+            default -> throw unsupported(multiplicand);
+        };
+    }
+
     public static Binary256 scalb(Binary256 value, long scaleFactor) {
         return Binary256.scalb(value, scaleFactor);
     }
@@ -109,6 +161,24 @@ public final class MathCore {
             case Binary256 v -> scalb(v, scaleFactor);
             case Binary640 v -> scalb(v, scaleFactor);
             case Binary1280 v -> scalb(v, scaleFactor);
+            case MutableBinary1280 v -> scalb(v, scaleFactor);
+            default -> throw unsupported(value);
+        };
+    }
+
+    public static ImmutableBinary<?> scalb(ImmutableBinary<?> value, long scaleFactor) {
+        Objects.requireNonNull(value, "value");
+        return switch (value) {
+            case Binary256 v -> scalb(v, scaleFactor);
+            case Binary640 v -> scalb(v, scaleFactor);
+            case Binary1280 v -> scalb(v, scaleFactor);
+            default -> throw unsupported(value);
+        };
+    }
+
+    public static MutableBinary<?> scalb(MutableBinary<?> value, long scaleFactor) {
+        Objects.requireNonNull(value, "value");
+        return switch (value) {
             case MutableBinary1280 v -> scalb(v, scaleFactor);
             default -> throw unsupported(value);
         };
@@ -146,6 +216,34 @@ public final class MathCore {
         };
     }
 
+    public static ImmutableBinary<?> ieeeRemainder(ImmutableBinary<?> dividend, ImmutableBinary<?> divisor) {
+        Objects.requireNonNull(dividend, "dividend");
+        Objects.requireNonNull(divisor, "divisor");
+        if (dividend.getClass() != divisor.getClass()) {
+            throw new IllegalArgumentException("IEEE remainder requires operands of the same Binary type: "
+                    + dividend.getClass().getName() + ", " + divisor.getClass().getName());
+        }
+        return switch (dividend) {
+            case Binary256 v -> ieeeRemainder(v, (Binary256) divisor);
+            case Binary640 v -> ieeeRemainder(v, (Binary640) divisor);
+            case Binary1280 v -> ieeeRemainder(v, (Binary1280) divisor);
+            default -> throw unsupported(dividend);
+        };
+    }
+
+    public static MutableBinary<?> ieeeRemainder(MutableBinary<?> dividend, MutableBinary<?> divisor) {
+        Objects.requireNonNull(dividend, "dividend");
+        Objects.requireNonNull(divisor, "divisor");
+        if (dividend.getClass() != divisor.getClass()) {
+            throw new IllegalArgumentException("IEEE remainder requires operands of the same Binary type: "
+                    + dividend.getClass().getName() + ", " + divisor.getClass().getName());
+        }
+        return switch (dividend) {
+            case MutableBinary1280 v -> ieeeRemainder(v, (MutableBinary1280) divisor);
+            default -> throw unsupported(dividend);
+        };
+    }
+
     public static Binary256 abs(Binary256 value) {
         return Binary256.abs(value);
     }
@@ -168,6 +266,24 @@ public final class MathCore {
             case Binary256 v -> abs(v);
             case Binary640 v -> abs(v);
             case Binary1280 v -> abs(v);
+            case MutableBinary1280 v -> abs(v);
+            default -> throw unsupported(value);
+        };
+    }
+
+    public static ImmutableBinary<?> abs(ImmutableBinary<?> value) {
+        Objects.requireNonNull(value, "value");
+        return switch (value) {
+            case Binary256 v -> abs(v);
+            case Binary640 v -> abs(v);
+            case Binary1280 v -> abs(v);
+            default -> throw unsupported(value);
+        };
+    }
+
+    public static MutableBinary<?> abs(MutableBinary<?> value) {
+        Objects.requireNonNull(value, "value");
+        return switch (value) {
             case MutableBinary1280 v -> abs(v);
             default -> throw unsupported(value);
         };

@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 ![Java 25](https://img.shields.io/badge/Java-25-orange?logo=openjdk&logoColor=white)
 
-**Long2** 是一个 **Java** 库，提供不可变的数值类型。
+**Long2** 是一个 **Java** 库，提供定宽整数与二进制浮点数值类型。
 
 ## 快速开始
 
@@ -21,7 +21,7 @@ Int256 max = MathCore.max(a, b);
 
 ## 功能
 
-基于软件实现数值类型，包括**不可变**的 [Int](src/main/java/love/crysh/long2/Int.java) 和 [Binary](src/main/java/love/crysh/long2/Binary.java)，以及支持**可变**操作的 [MutableBinary](src/main/java/love/crysh/long2/MutableBinary.java)。
+基于软件实现数值类型，包括不可变的 [Int](src/main/java/love/crysh/long2/Int.java) 与 [ImmutableBinary](src/main/java/love/crysh/long2/ImmutableBinary.java)，以及支持可变操作的 [MutableBinary](src/main/java/love/crysh/long2/MutableBinary.java)。
 
 实现类实现了这些接口，详见：
 

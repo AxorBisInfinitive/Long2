@@ -1,6 +1,8 @@
 package love.crysh.long2;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import love.crysh.long2.binaries.binary1280.Binary1280;
+import love.crysh.long2.binaries.binary1280.MutableBinary1280;
 import love.crysh.long2.binaries.binary256.Binary256;
 import love.crysh.long2.binaries.binary640.Binary640;
 import love.crysh.long2.binaries.binary256.baseline.Binary256Baseline;
@@ -93,6 +96,83 @@ class MathCoreTest {
                 Binary1280 scaled = MathCore.scalb(value, scale);
                 assertRaw(Binary1280.scalb(value, scale), scaled, MathCore.scalb(dynamic, scale));
             }
+        }
+    }
+
+    @Test
+    void markerOverloadsPreserveImmutableAndMutableResultCategories() {
+        ImmutableBinary<?> immutable = Binary1280.of(-9L);
+        ImmutableBinary<?> immutablePositive = Binary1280.of(9L);
+        ImmutableBinary<?> immutableMultiplier = Binary1280.of(2L);
+        ImmutableBinary<?> immutableAddend = Binary1280.ONE;
+        MutableBinary<?> mutable = MutableBinary1280.of(-9L);
+        MutableBinary<?> mutablePositive = MutableBinary1280.of(9L);
+        MutableBinary<?> mutableMultiplier = MutableBinary1280.of(2L);
+        MutableBinary<?> mutableAddend = MutableBinary1280.of(1L);
+
+        ImmutableBinary<?> immutableRoot = MathCore.sqrt(immutablePositive);
+        ImmutableBinary<?> immutableScaled = MathCore.scalb(immutablePositive, 1);
+        ImmutableBinary<?> immutableAbsolute = MathCore.abs(immutable);
+        ImmutableBinary<?> immutableFma =
+                MathCore.fma(immutablePositive, immutableMultiplier, immutableAddend);
+        ImmutableBinary<?> immutableRemainder = MathCore.ieeeRemainder(immutablePositive, immutableMultiplier);
+
+        MutableBinary<?> mutableRoot = MathCore.sqrt(mutablePositive);
+        MutableBinary<?> mutableScaled = MathCore.scalb(mutablePositive, 1);
+        MutableBinary<?> mutableAbsolute = MathCore.abs(mutable);
+        MutableBinary<?> mutableFma = MathCore.fma(mutablePositive, mutableMultiplier, mutableAddend);
+        MutableBinary<?> mutableRemainder = MathCore.ieeeRemainder(mutablePositive, mutableMultiplier);
+
+        assertInstanceOf(Binary1280.class, immutableRoot);
+        assertInstanceOf(Binary1280.class, immutableScaled);
+        assertInstanceOf(Binary1280.class, immutableAbsolute);
+        assertInstanceOf(Binary1280.class, immutableFma);
+        assertInstanceOf(Binary1280.class, immutableRemainder);
+        assertInstanceOf(MutableBinary1280.class, mutableRoot);
+        assertInstanceOf(MutableBinary1280.class, mutableScaled);
+        assertInstanceOf(MutableBinary1280.class, mutableAbsolute);
+        assertInstanceOf(MutableBinary1280.class, mutableFma);
+        assertInstanceOf(MutableBinary1280.class, mutableRemainder);
+
+        assertNumericallyEquals(Binary1280.of(3L), immutableRoot);
+        assertNumericallyEquals(Binary1280.of(18L), immutableScaled);
+        assertNumericallyEquals(Binary1280.of(9L), immutableAbsolute);
+        assertNumericallyEquals(Binary1280.of(19L), immutableFma);
+        assertNumericallyEquals(Binary1280.ONE, immutableRemainder);
+        assertNumericallyEquals(Binary1280.of(3L), mutableRoot);
+        assertNumericallyEquals(Binary1280.of(18L), mutableScaled);
+        assertNumericallyEquals(Binary1280.of(9L), mutableAbsolute);
+        assertNumericallyEquals(Binary1280.of(19L), mutableFma);
+        assertNumericallyEquals(Binary1280.ONE, mutableRemainder);
+    }
+
+    @Test
+    void immutableMarkerOverloadsDispatchEverySupportedFormat() {
+        ImmutableBinary<?>[] nines = {Binary256.of(9L), Binary640.of(9L), Binary1280.of(9L)};
+        ImmutableBinary<?>[] negatives = {Binary256.of(-9L), Binary640.of(-9L), Binary1280.of(-9L)};
+        ImmutableBinary<?>[] twos = {Binary256.of(2L), Binary640.of(2L), Binary1280.of(2L)};
+        ImmutableBinary<?>[] ones = {Binary256.ONE, Binary640.ONE, Binary1280.ONE};
+        Binary<?>[] expectedRoots = {Binary256.of(3L), Binary640.of(3L), Binary1280.of(3L)};
+        Binary<?>[] expectedScaled = {Binary256.of(18L), Binary640.of(18L), Binary1280.of(18L)};
+        Binary<?>[] expectedFma = {Binary256.of(19L), Binary640.of(19L), Binary1280.of(19L)};
+
+        for (int i = 0; i < nines.length; i++) {
+            ImmutableBinary<?> root = MathCore.sqrt(nines[i]);
+            ImmutableBinary<?> scaled = MathCore.scalb(nines[i], 1);
+            ImmutableBinary<?> absolute = MathCore.abs(negatives[i]);
+            ImmutableBinary<?> fma = MathCore.fma(nines[i], twos[i], ones[i]);
+            ImmutableBinary<?> remainder = MathCore.ieeeRemainder(nines[i], twos[i]);
+
+            assertSame(expectedRoots[i].getClass(), root.getClass());
+            assertSame(expectedScaled[i].getClass(), scaled.getClass());
+            assertSame(expectedScaled[i].getClass(), absolute.getClass());
+            assertSame(expectedFma[i].getClass(), fma.getClass());
+            assertSame(expectedRoots[i].getClass(), remainder.getClass());
+            assertNumericallyEquals(expectedRoots[i], root);
+            assertNumericallyEquals(expectedScaled[i], scaled);
+            assertNumericallyEquals(expectedScaled[i].divide(twos[i]), absolute);
+            assertNumericallyEquals(expectedFma[i], fma);
+            assertNumericallyEquals(ones[i], remainder);
         }
     }
 
@@ -192,6 +272,11 @@ class MathCoreTest {
                 assertMixedFormatsRejected(values[j], values[i]);
             }
         }
+
+        ImmutableBinary<?> narrow = Binary256.ONE;
+        ImmutableBinary<?> wide = Binary640.ONE;
+        assertThrows(IllegalArgumentException.class, () -> MathCore.fma(narrow, wide, wide));
+        assertThrows(IllegalArgumentException.class, () -> MathCore.ieeeRemainder(narrow, wide));
     }
 
     private static void assertMixedFormatsRejected(Binary<?> left, Binary<?> right) {
@@ -254,6 +339,28 @@ class MathCoreTest {
                 () -> MathCore.ieeeRemainder(missing, narrow),
                 () -> MathCore.ieeeRemainder(widest, missing),
                 () -> MathCore.abs(missing)}) {
+            assertThrows(NullPointerException.class, call);
+        }
+
+        ImmutableBinary<?> missingImmutable = null;
+        MutableBinary<?> missingMutable = null;
+        for (Executable call : new Executable[] {
+                () -> MathCore.sqrt(missingImmutable),
+                () -> MathCore.scalb(missingImmutable, 1),
+                () -> MathCore.abs(missingImmutable),
+                () -> MathCore.fma(missingImmutable, widest, widest),
+                () -> MathCore.fma(widest, missingImmutable, widest),
+                () -> MathCore.fma(widest, widest, missingImmutable),
+                () -> MathCore.ieeeRemainder(missingImmutable, widest),
+                () -> MathCore.ieeeRemainder(widest, missingImmutable),
+                () -> MathCore.sqrt(missingMutable),
+                () -> MathCore.scalb(missingMutable, 1),
+                () -> MathCore.abs(missingMutable),
+                () -> MathCore.fma(missingMutable, MutableBinary1280.of(1), MutableBinary1280.of(1)),
+                () -> MathCore.fma(MutableBinary1280.of(1), missingMutable, MutableBinary1280.of(1)),
+                () -> MathCore.fma(MutableBinary1280.of(1), MutableBinary1280.of(1), missingMutable),
+                () -> MathCore.ieeeRemainder(missingMutable, MutableBinary1280.of(1)),
+                () -> MathCore.ieeeRemainder(MutableBinary1280.of(1), missingMutable)}) {
             assertThrows(NullPointerException.class, call);
         }
     }
@@ -336,6 +443,10 @@ class MathCoreTest {
         assertSame(expected.getClass(), dynamic.getClass());
         assertArrayEquals(expected.toBytes(), concrete.toBytes());
         assertArrayEquals(expected.toBytes(), dynamic.toBytes());
+    }
+
+    private static void assertNumericallyEquals(Binary<?> expected, Binary<?> actual) {
+        assertEquals(Binary.Comparison.EQUAL, expected.compareNumerically(actual));
     }
 
     private static void assertRaw(Binary<?> expected, Binary<?> concrete, Binary<?> dynamic) {

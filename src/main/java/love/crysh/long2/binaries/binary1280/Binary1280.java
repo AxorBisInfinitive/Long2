@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import love.crysh.long2.Binary;
 import love.crysh.long2.BinaryMath;
+import love.crysh.long2.ImmutableBinary;
 import love.crysh.long2.Int;
 import love.crysh.long2.binaries.internal.BinaryComparison;
 import love.crysh.long2.binaries.internal.UnsignedWords;
@@ -14,7 +15,7 @@ import static love.crysh.long2.binaries.binary1280.Binary1280Encoding.*;
  * 1280 位二进制浮点数，原始交换编码为 160 字节大端序。
  * 符号占一位，偏置指数占 28 位，小数字段占 1251 位，正常数精度为 1252 位。
  */
-public final class Binary1280 implements Binary<Binary1280>, BinaryMath {
+public final class Binary1280 implements ImmutableBinary<Binary1280>, BinaryMath {
     private static final long INFINITY_TOP = 0x7fff_fff8_0000_0000L;
     private static final long NAN_TOP = 0x7fff_fffc_0000_0000L;
 

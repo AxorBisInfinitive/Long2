@@ -11,12 +11,4 @@ import java.lang.annotation.Target;
  */
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.CLASS)
-public @interface RequiredStaticField {
-    /**
-     * An implementation assignable to this interface is exempt from declaring
-     * the field. The default exempts no implementation.
-     *
-     * @return the interface that identifies exempt implementations
-     */
-    Class<?> unlessImplementationAssignableTo() default void.class;
-}
+public @interface RequiredStaticField {}

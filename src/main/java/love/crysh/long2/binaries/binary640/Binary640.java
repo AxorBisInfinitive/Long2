@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import love.crysh.long2.Binary;
 import love.crysh.long2.BinaryMath;
+import love.crysh.long2.ImmutableBinary;
 import love.crysh.long2.Int;
 import love.crysh.long2.binaries.internal.BinaryComparison;
 import love.crysh.long2.binaries.internal.UnsignedWords;
@@ -21,7 +22,7 @@ import static love.crysh.long2.binaries.binary640.Binary640Encoding.zero;
  * 640 位二进制浮点数，原始编码按大端序保存在十个 long 中。
  * 符号占一位，偏置指数占 24 位，小数字段占 615 位，正常数精度为 616 位。
  */
-public final class Binary640 implements Binary<Binary640>, BinaryMath {
+public final class Binary640 implements ImmutableBinary<Binary640>, BinaryMath {
     private static final long INFINITY_TOP = 0x7fff_ff80_0000_0000L;
     private static final long NAN_TOP = 0x7fff_ffc0_0000_0000L;
 

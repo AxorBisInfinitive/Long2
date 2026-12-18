@@ -134,9 +134,8 @@ public final class ImplementationMemberContractProcessor
 
     private void validateAnnotatedFields(TypeElement owner) {
         for (Element field : owner.getEnclosedElements()) {
-            AnnotationMirror annotation = findAnnotation(field, REQUIRED_STATIC_FIELD_ANNOTATION_NAME);
-            if (annotation != null && isValidFieldContract(field)) {
-                staticFieldExemption(field, annotation);
+            if (findAnnotation(field, REQUIRED_STATIC_FIELD_ANNOTATION_NAME) != null) {
+                isValidFieldContract(field);
             }
         }
     }
@@ -165,47 +164,13 @@ public final class ImplementationMemberContractProcessor
         return false;
     }
 
-    private TypeMirror staticFieldExemption(Element field, AnnotationMirror annotation) {
-        for (var entry : annotation.getElementValues().entrySet()) {
-            if (!entry.getKey().getSimpleName().contentEquals("unlessImplementationAssignableTo")) {
-                continue;
-            }
-
-            if (entry.getValue().getValue() instanceof TypeMirror type) {
-                if (type.getKind() == TypeKind.VOID) {
-                    return null;
-                }
-                if (type.getKind() == TypeKind.DECLARED
-                        && types.asElement(type) instanceof TypeElement target
-                        && target.getKind() == ElementKind.INTERFACE) {
-                    return types.erasure(type);
-                }
-            }
-
-            String key = field.getEnclosingElement() + "#" + field.getSimpleName();
-            if (reportedInvalidFieldContracts.add(key)) {
-                processingEnv.getMessager().printMessage(
-                        Diagnostic.Kind.ERROR,
-                        "@" + REQUIRED_STATIC_FIELD_ANNOTATION_NAME
-                                + " unlessImplementationAssignableTo must name an interface or void.class: " + key,
-                        field);
-            }
-            break;
-        }
-        return null;
-    }
-
     private void checkStaticFieldContracts(
             TypeElement contract,
             TypeElement implementation) {
 
         for (Element required : contract.getEnclosedElements()) {
-            AnnotationMirror annotation = findAnnotation(required, REQUIRED_STATIC_FIELD_ANNOTATION_NAME);
-            if (annotation == null || !isValidFieldContract(required)) {
-                continue;
-            }
-            TypeMirror exemption = staticFieldExemption(required, annotation);
-            if (exemption != null && types.isAssignable(types.erasure(implementation.asType()), exemption)) {
+            if (findAnnotation(required, REQUIRED_STATIC_FIELD_ANNOTATION_NAME) == null
+                    || !isValidFieldContract(required)) {
                 continue;
             }
 

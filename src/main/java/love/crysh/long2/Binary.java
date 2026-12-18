@@ -28,8 +28,9 @@ import love.crysh.long2.util.annotations.RequiredStaticMethod;
  * 跨格式算术必须显式调用目标实现类型的静态工厂转换。
  *
  * <p>本接口的静态成员是声明占位，调用者应使用具体类的对应成员。具体实现类
- * 须直接声明 {@code FORMAT} 和静态工厂；九个数值常量仅对不可变实现必需，
- * 可变实现不应发布共享的可变常量。常量应非空且为 {@code public static final}；
+ * 须直接声明 {@code FORMAT} 和静态工厂；不可变实现的数值常量契约由
+ * {@link ImmutableBinary} 声明，可变实现不应发布共享的可变常量。
+ * 常量应非空且为 {@code public static final}；
  * 只有标有 {@link RequiredStaticField}、{@link RequiredStaticMethod} 或
  * {@link RequireExplicitOverride} 的成员构成 AP 契约，未标记的成员不要求实现类声明对应成员。
  * 处理器默认把静态签名中的本接口类型替换为实现类类型，标有 {@link PreserveContractType}
@@ -81,42 +82,6 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
     /** 当前实现类型的固定格式，所有实例的 {@link #format()} 必须与其相等。 */
     @RequiredStaticField
     Format FORMAT = null;
-
-    /** 正零，符号位为零。 */
-    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
-    Binary<?> ZERO = null;
-
-    /** 负零，符号位为一。 */
-    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
-    Binary<?> NEGATIVE_ZERO = null;
-
-    /** 精确表示数值一的常量。 */
-    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
-    Binary<?> ONE = null;
-
-    /** 最小非零正数，数值为 {@code 2^(emin-p+1)}，不表示最负有限数。 */
-    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
-    Binary<?> MIN_VALUE = null;
-
-    /** 最小正常正数，数值为 {@code 2^emin}。 */
-    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
-    Binary<?> MIN_NORMAL = null;
-
-    /** 最大有限正数，数值为 {@code (2-2^(1-p)) * 2^emax}，取负后为最负有限数。 */
-    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
-    Binary<?> MAX_VALUE = null;
-
-    /** 正无穷，符号位为零。 */
-    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
-    Binary<?> POSITIVE_INFINITY = null;
-
-    /** 负无穷，符号位为一。 */
-    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
-    Binary<?> NEGATIVE_INFINITY = null;
-
-    /** 正的 quiet NaN 常量，不规定 payload。 */
-    @RequiredStaticField(unlessImplementationAssignableTo = MutableBinary.class)
-    Binary<?> NaN = null;
 
     /** 从精确的有符号 long 数值直接舍入到目标格式，整数零转换为正零。 */
     @RequiredStaticMethod

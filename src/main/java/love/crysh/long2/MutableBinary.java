@@ -34,7 +34,7 @@ public interface MutableBinary<T extends MutableBinary<T>> extends Binary<T> {
      * 和无穷的符号；原始编码能够表达的 NaN 信息
      * 应按对应不可变类型的编码能力处理。
      */
-    Binary<?> toImmutable();
+    ImmutableBinary<?> toImmutable();
 
     /**
      * 将当前值设为另一个 Binary 的精确源数值，按当前格式直接舍入。

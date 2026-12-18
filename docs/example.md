@@ -19,6 +19,9 @@ a.fmaAssign(b, c); // a = 2 * 3 + 4 = 10
 ## MutableBinary1280 和 Binary1280 互操作示例
 
 ```java
+import love.crysh.long2.binaries.binary1280.Binary1280;
+import love.crysh.long2.binaries.binary1280.MutableBinary1280;
+
 Binary1280 immutable = Binary1280.of(5L);
 MutableBinary1280 mutable = MutableBinary1280.of(3L);
 
@@ -33,4 +36,24 @@ mutable.addAssign(immutable); // mutable = 3 + 5 = 8
 Binary1280 fused = Binary1280.fma(immutable, mutable, Binary1280.ONE);
 MutableBinary1280 mutableFused =
         MutableBinary1280.fma(immutable, mutable, Binary1280.ONE);
+```
+
+## 通过接口保留可变性类别
+
+```java
+import love.crysh.long2.ImmutableBinary;
+import love.crysh.long2.MathCore;
+import love.crysh.long2.MutableBinary;
+import love.crysh.long2.binaries.binary1280.Binary1280;
+import love.crysh.long2.binaries.binary1280.MutableBinary1280;
+
+ImmutableBinary<?> immutable = Binary1280.of(5L);
+MutableBinary<?> mutable = MutableBinary1280.of(3L);
+
+ImmutableBinary<?> immutableSum = immutable.add(mutable);
+MutableBinary<?> mutableSum = mutable.add(immutable);
+ImmutableBinary<?> snapshot = mutable.toImmutable();
+
+ImmutableBinary<?> immutableRoot = MathCore.sqrt(immutable);
+MutableBinary<?> mutableRoot = MathCore.sqrt(mutable);
 ```
