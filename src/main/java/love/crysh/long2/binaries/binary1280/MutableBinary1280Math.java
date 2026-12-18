@@ -3,7 +3,7 @@ package love.crysh.long2.binaries.binary1280;
 import java.util.Arrays;
 
 import love.crysh.long2.util.interfaces.Binary;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 
 import static love.crysh.long2.binaries.binary1280.Binary1280Encoding.*;
 
@@ -63,7 +63,7 @@ final class MutableBinary1280Math {
         return roundDyadic(target, w, A, 1, scale, negative);
     }
 
-    static MutableBinary1280 setFromInt(MutableBinary1280 target, Int<?> value) {
+    static MutableBinary1280 setFromInt(MutableBinary1280 target, Integral<?> value) {
         long[] w = target.workspace(BASIC);
         clear(w, A, 20);
         boolean negative = value.isNegative();

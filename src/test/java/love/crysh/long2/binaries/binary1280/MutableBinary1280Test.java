@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.Random;
 
 import love.crysh.long2.util.interfaces.Binary;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.util.operations.Long2Math;
 import love.crysh.long2.binaries.binary1280.Binary1280Reference.Dyadic;
 import org.junit.jupiter.api.Test;
@@ -242,7 +242,7 @@ class MutableBinary1280Test {
         }
         for (long value : new long[] {0, 1, -1, Long.MIN_VALUE, Long.MAX_VALUE}) {
             assertArrayEquals(Binary1280.of(value).toBytes(),
-                    MutableBinary1280.of(love.crysh.long2.ints.Int256.of(value)).toBytes());
+                    MutableBinary1280.of(love.crysh.long2.integrals.Int256.of(value)).toBytes());
         }
         assertArrayEquals(Binary1280.of("-.125e+2").toBytes(), MutableBinary1280.of("-.125e+2").toBytes());
         assertTrue(MutableBinary1280.isValid("NaN"));
@@ -476,11 +476,11 @@ class MutableBinary1280Test {
                 });
         assertThrows(IllegalStateException.class, () -> target.set(value));
         assertArrayEquals(before, target.toBytes());
-        Int<?> integer = (Int<?>) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {Int.class},
+        Integral<?> integer = (Integral<?>) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {Integral.class},
                 (proxy, method, args) -> switch (method.getName()) {
                     case "isNegative" -> false;
                     case "bitLength" -> 128;
-                    case "format" -> new Int.Format(192);
+                    case "format" -> new Integral.Format(192);
                     case "getLong" -> {
                         if ((int) args[0] == 2) {
                             yield 7L;
@@ -615,11 +615,11 @@ class MutableBinary1280Test {
         BigInteger halfway = high.setBit(width - 2 - PRECISION);
         for (BigInteger value : new BigInteger[] {high.negate().shiftLeft(1), halfway, halfway.negate(),
                 halfway.setBit(1), halfway.setBit(1).negate()}) {
-            Int<?> input = (Int<?>) Proxy.newProxyInstance(getClass().getClassLoader(),
-                    new Class<?>[] {Int.class}, (proxy, method, args) -> switch (method.getName()) {
+            Integral<?> input = (Integral<?>) Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[] {Integral.class}, (proxy, method, args) -> switch (method.getName()) {
                         case "isNegative" -> value.signum() < 0;
                         case "bitLength" -> value.bitLength();
-                        case "format" -> new Int.Format(width);
+                        case "format" -> new Integral.Format(width);
                         case "getLong" -> value.shiftRight(width - 64 * ((int) args[0] + 1)).longValue();
                         default -> throw new AssertionError(method);
                     });

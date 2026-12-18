@@ -8,7 +8,7 @@ import java.util.Random;
 import java.util.function.IntConsumer;
 
 import love.crysh.long2.util.interfaces.Binary;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.binaries.binary256.baseline.Binary256Baseline;
 
 /** 从原始位生成输入，不通过待验证的算术或转换路径生成用例。 */
@@ -212,22 +212,22 @@ public final class Binary256CompatibilityFixtures {
                 });
     }
 
-    static Int<?> integer(int width, BigInteger value) {
+    static Integral<?> integer(int width, BigInteger value) {
         return integer(width, value, null);
     }
 
     /** reads 分别记录 testBit 与 bitCount 调用，取负后继续使用同一计数器。 */
-    static Int<?> integer(int width, BigInteger value, int[] reads) {
+    static Integral<?> integer(int width, BigInteger value, int[] reads) {
         BigInteger modulus = ONE.shiftLeft(width);
         BigInteger raw = value.mod(modulus);
         BigInteger signed = raw.testBit(width - 1) ? raw.subtract(modulus) : raw;
         int groups = width / 64;
         if (width < 64 || width % 64 != 0) {
-            throw new IllegalArgumentException("Invalid Int width");
+            throw new IllegalArgumentException("Invalid Integral width");
         }
-        return (Int<?>) Proxy.newProxyInstance(Int.class.getClassLoader(), new Class<?>[] {Int.class},
+        return (Integral<?>) Proxy.newProxyInstance(Integral.class.getClassLoader(), new Class<?>[] {Integral.class},
                 (proxy, method, arguments) -> switch (method.getName()) {
-                    case "format" -> new Int.Format(width);
+                    case "format" -> new Integral.Format(width);
                     case "isNegative" -> signed.signum() < 0;
                     case "isZero" -> signed.signum() == 0;
                     case "signum" -> signed.signum();

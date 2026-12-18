@@ -4,17 +4,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
-import love.crysh.long2.ints.Int128;
-import love.crysh.long2.ints.Int256;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.integrals.Int128;
+import love.crysh.long2.integrals.Int256;
+import love.crysh.long2.util.interfaces.Integral;
 
 class Int128Long2MathTest {
     @Test
     void dispatchesConcreteAndInterfaceIntegerOperations() {
         Int128 negative = Int128.of(-5);
         Int128 positive = Int128.of(7);
-        Int<?> dynamicNegative = negative;
-        Int<?> dynamicPositive = positive;
+        Integral<?> dynamicNegative = negative;
+        Integral<?> dynamicPositive = positive;
 
         assertEquals(Int128.of(5), Long2Math.abs(negative));
         assertEquals(Int128.of(5), Long2Math.abs(dynamicNegative));

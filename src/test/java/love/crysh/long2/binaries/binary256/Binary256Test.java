@@ -13,8 +13,8 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 import love.crysh.long2.util.interfaces.Binary;
-import love.crysh.long2.util.interfaces.Int;
-import love.crysh.long2.ints.Int256;
+import love.crysh.long2.util.interfaces.Integral;
+import love.crysh.long2.integrals.Int256;
 
 class Binary256Test {
     private static final BigInteger ONE = BigInteger.ONE;
@@ -347,7 +347,7 @@ class Binary256Test {
 
     @Test
     void rejectsNullArgumentsEvenForSpecialReceivers() {
-        assertThrows(NullPointerException.class, () -> Binary256.of((Int<?>) null));
+        assertThrows(NullPointerException.class, () -> Binary256.of((Integral<?>) null));
         assertThrows(NullPointerException.class, () -> Binary256.of((Binary<?>) null));
         for (Binary256 value : new Binary256[] {Binary256.ONE, Binary256.NaN, Binary256.POSITIVE_INFINITY}) {
             assertThrows(NullPointerException.class, () -> value.add(null));

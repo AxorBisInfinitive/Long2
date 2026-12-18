@@ -17,12 +17,12 @@ import love.crysh.long2.binaries.binary1280.MutableBinary1280;
 import love.crysh.long2.binaries.binary256.Binary256;
 import love.crysh.long2.binaries.binary640.Binary640;
 import love.crysh.long2.binaries.binary256.baseline.Binary256Baseline;
-import love.crysh.long2.ints.Int1024;
-import love.crysh.long2.ints.Int256;
-import love.crysh.long2.ints.Int512;
+import love.crysh.long2.integrals.Int1024;
+import love.crysh.long2.integrals.Int256;
+import love.crysh.long2.integrals.Int512;
 import love.crysh.long2.util.interfaces.Binary;
 import love.crysh.long2.util.interfaces.ImmutableBinary;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.util.interfaces.MutableBinary;
 
 class Long2MathTest {
@@ -186,7 +186,7 @@ class Long2MathTest {
                 Int256.of(-6), Int256.ONE.shift(63), Int256.ONE.shift(64),
                 Int256.ONE.shift(64).negate(), Int256.MIN_VALUE, Int256.MAX_VALUE};
         for (Int256 value : values) {
-            Int<?> dynamic = value;
+            Integral<?> dynamic = value;
             byte[] before = value.toBytes();
             Int256 absolute = Long2Math.abs(value);
             assertRaw(Int256.abs(value), absolute, Long2Math.abs(dynamic));
@@ -195,7 +195,7 @@ class Long2MathTest {
                 assertSame(value, Long2Math.abs(dynamic));
             }
             for (Int256 other : values) {
-                Int<?> dynamicOther = other;
+                Integral<?> dynamicOther = other;
                 Int256 larger = Long2Math.max(value, other);
                 Int256 smaller = Long2Math.min(value, other);
                 assertRaw(Int256.max(value, other), larger, Long2Math.max(dynamic, dynamicOther));
@@ -215,7 +215,7 @@ class Long2MathTest {
                 Int512.of(-6), Int512.ONE.shift(63), Int512.ONE.shift(64),
                 Int512.ONE.shift(64).negate(), Int512.MIN_VALUE, Int512.MAX_VALUE};
         for (Int512 value : values) {
-            Int<?> dynamic = value;
+            Integral<?> dynamic = value;
             byte[] before = value.toBytes();
             Int512 absolute = Long2Math.abs(value);
             assertRaw(Int512.abs(value), absolute, Long2Math.abs(dynamic));
@@ -224,7 +224,7 @@ class Long2MathTest {
                 assertSame(value, Long2Math.abs(dynamic));
             }
             for (Int512 other : values) {
-                Int<?> dynamicOther = other;
+                Integral<?> dynamicOther = other;
                 Int512 larger = Long2Math.max(value, other);
                 Int512 smaller = Long2Math.min(value, other);
                 assertRaw(Int512.max(value, other), larger, Long2Math.max(dynamic, dynamicOther));
@@ -244,7 +244,7 @@ class Long2MathTest {
                 Int1024.of(-6), Int1024.ONE.shift(63), Int1024.ONE.shift(64),
                 Int1024.ONE.shift(64).negate(), Int1024.MIN_VALUE, Int1024.MAX_VALUE};
         for (Int1024 value : values) {
-            Int<?> dynamic = value;
+            Integral<?> dynamic = value;
             byte[] before = value.toBytes();
             Int1024 absolute = Long2Math.abs(value);
             assertRaw(Int1024.abs(value), absolute, Long2Math.abs(dynamic));
@@ -253,7 +253,7 @@ class Long2MathTest {
                 assertSame(value, Long2Math.abs(dynamic));
             }
             for (Int1024 other : values) {
-                Int<?> dynamicOther = other;
+                Integral<?> dynamicOther = other;
                 Int1024 larger = Long2Math.max(value, other);
                 Int1024 smaller = Long2Math.min(value, other);
                 assertRaw(Int1024.max(value, other), larger, Long2Math.max(dynamic, dynamicOther));
@@ -371,9 +371,9 @@ class Long2MathTest {
 
     @Test
     void rejectsMixedIntegerTypesInBothOperandPositions() {
-        Int<?>[] values = {Int256.ONE, Int512.ONE, Int1024.ONE, unknownInteger()};
-        for (Int<?> a : values) {
-            for (Int<?> b : values) {
+        Integral<?>[] values = {Int256.ONE, Int512.ONE, Int1024.ONE, unknownInteger()};
+        for (Integral<?> a : values) {
+            for (Integral<?> b : values) {
                 if (a.getClass() != b.getClass()) {
                     for (Executable call : new Executable[] {() -> Long2Math.max(a, b), () -> Long2Math.min(a, b)}) {
                         var failure = assertThrows(IllegalArgumentException.class, call);
@@ -387,13 +387,13 @@ class Long2MathTest {
 
     @Test
     void rejectsUnknownIntegerImplementations() {
-        Int<?> unknown = unknownInteger();
+        Integral<?> unknown = unknownInteger();
         for (Executable call : new Executable[] {
                 () -> Long2Math.abs(unknown),
                 () -> Long2Math.max(unknown, unknown),
                 () -> Long2Math.min(unknown, unknown)}) {
             var failure = assertThrows(IllegalArgumentException.class, call);
-            assertTrue(failure.getMessage().contains("Unsupported Int type"));
+            assertTrue(failure.getMessage().contains("Unsupported Integral type"));
             assertTrue(failure.getMessage().contains(unknown.getClass().getName()));
         }
     }
@@ -403,7 +403,7 @@ class Long2MathTest {
         Int256 narrow = Int256.ONE;
         Int512 wide = Int512.ONE;
         Int1024 widest = Int1024.ONE;
-        Int<?> missing = null;
+        Integral<?> missing = null;
         for (Executable call : new Executable[] {
                 () -> Long2Math.abs((Int256) null),
                 () -> Long2Math.max((Int256) null, narrow),
@@ -425,7 +425,7 @@ class Long2MathTest {
                 () -> Long2Math.min(missing, missing)}) {
             assertThrows(NullPointerException.class, call);
         }
-        for (Int<?> value : new Int<?>[] {narrow, wide, widest, unknownInteger()}) {
+        for (Integral<?> value : new Integral<?>[] {narrow, wide, widest, unknownInteger()}) {
             for (Executable call : new Executable[] {
                     () -> Long2Math.max(missing, value),
                     () -> Long2Math.max(value, missing),
@@ -436,14 +436,14 @@ class Long2MathTest {
         }
     }
 
-    private static Int<?> unknownInteger() {
-        return (Int<?>) Proxy.newProxyInstance(Int.class.getClassLoader(), new Class<?>[] {Int.class},
+    private static Integral<?> unknownInteger() {
+        return (Integral<?>) Proxy.newProxyInstance(Integral.class.getClassLoader(), new Class<?>[] {Integral.class},
                 (proxy, method, arguments) -> {
                     throw new AssertionError("Unexpected integer operation " + method.getName());
                 });
     }
 
-    private static void assertRaw(Int<?> expected, Int<?> concrete, Int<?> dynamic) {
+    private static void assertRaw(Integral<?> expected, Integral<?> concrete, Integral<?> dynamic) {
         assertSame(expected.getClass(), dynamic.getClass());
         assertArrayEquals(expected.toBytes(), concrete.toBytes());
         assertArrayEquals(expected.toBytes(), dynamic.toBytes());

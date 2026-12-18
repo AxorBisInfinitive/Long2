@@ -144,10 +144,10 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
 
     /**
      * 从完整的有符号整数数值直接舍入到目标格式，整数零转换为正零。
-     * 不得先通过 {@link Int#toDouble()} 转换，以免丢失源值精度或范围。
+     * 不得先通过 {@link Integral#toDouble()} 转换，以免丢失源值精度或范围。
      */
     @RequiredStaticMethod
-    static Binary<?> of(Int<?> value) {
+    static Binary<?> of(Integral<?> value) {
         return null;
     }
 

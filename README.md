@@ -8,7 +8,7 @@
 ## 快速开始
 
 ```java
-import love.crysh.long2.ints.Int256;
+import love.crysh.long2.integrals.Int256;
 import love.crysh.long2.util.operations.Long2Math;
 
 Int256 a = Int256.of(1234);
@@ -21,11 +21,11 @@ Int256 max = Long2Math.max(a, b);
 
 ## 功能
 
-基于软件实现数值类型，包括不可变的 [Int](src/main/java/love/crysh/long2/util/interfaces/Int.java) 与 [ImmutableBinary](src/main/java/love/crysh/long2/util/interfaces/ImmutableBinary.java)，以及支持可变操作的 [MutableBinary](src/main/java/love/crysh/long2/util/interfaces/MutableBinary.java)。
+基于软件实现数值类型，包括不可变的 [Integral](src/main/java/love/crysh/long2/util/interfaces/Integral.java) 与 [ImmutableBinary](src/main/java/love/crysh/long2/util/interfaces/ImmutableBinary.java)，以及支持可变操作的 [MutableBinary](src/main/java/love/crysh/long2/util/interfaces/MutableBinary.java)。
 
 实现类实现了这些接口，详见：
 
-- [Int128](src/main/java/love/crysh/long2/ints/Int128.java) / [Int256](src/main/java/love/crysh/long2/ints/Int256.java) / [Int512](src/main/java/love/crysh/long2/ints/Int512.java) / [Int1024](src/main/java/love/crysh/long2/ints/Int1024.java)
+- [Int128](src/main/java/love/crysh/long2/integrals/Int128.java) / [Int256](src/main/java/love/crysh/long2/integrals/Int256.java) / [Int512](src/main/java/love/crysh/long2/integrals/Int512.java) / [Int1024](src/main/java/love/crysh/long2/integrals/Int1024.java)
 - [Binary256](src/main/java/love/crysh/long2/binaries/binary256/Binary256.java) / [Binary640](src/main/java/love/crysh/long2/binaries/binary640/Binary640.java) / [Binary1280](src/main/java/love/crysh/long2/binaries/binary1280/Binary1280.java)
 - [MutableBinary1280](src/main/java/love/crysh/long2/binaries/binary1280/MutableBinary1280.java)
 

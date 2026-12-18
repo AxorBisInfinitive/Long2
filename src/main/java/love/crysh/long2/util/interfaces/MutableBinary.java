@@ -49,7 +49,7 @@ public interface MutableBinary<T extends MutableBinary<T>> extends Binary<T> {
      *
      * @throws NullPointerException value 为 null
      */
-    T set(Int<?> value);
+    T set(Integral<?> value);
 
     /** 将当前值设为有符号 long 的精确数值。 */
     T set(long value);

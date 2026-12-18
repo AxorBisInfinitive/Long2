@@ -27,7 +27,7 @@ class BinaryContractTest extends ProcessorTestSupport {
             public static Target of(double value) { return null; }
             public static Target of(java.lang.String value) { return null; }
             public static Target of(byte[] value) { return null; }
-            public static Target of(love.crysh.long2.util.interfaces.Int<?> value) { return null; }
+            public static Target of(love.crysh.long2.util.interfaces.Integral<?> value) { return null; }
             public static Target of(love.crysh.long2.util.interfaces.Binary<?> value) { return null; }
             public static boolean isValid(java.lang.String value) { return false; }
             """;
@@ -48,7 +48,7 @@ class BinaryContractTest extends ProcessorTestSupport {
         assertCompiles(fixture(BINARY_DECLARATIONS) + fixture(BINARY_DECLARATIONS).replace("Target", "Peer") + """
                 class Caller {
                     static Target convert(long integer, float single, double binary64,
-                            love.crysh.long2.util.interfaces.Int<?> wide, Peer peer) {
+                            love.crysh.long2.util.interfaces.Integral<?> wide, Peer peer) {
                         Target a = Target.of(integer);
                         Target b = Target.of(single);
                         Target c = Target.of(binary64);
@@ -94,8 +94,8 @@ class BinaryContractTest extends ProcessorTestSupport {
                         Target mutable = Target.of(value);
                         love.crysh.long2.binaries.binary256.Binary256 binary =
                                 love.crysh.long2.binaries.binary256.Binary256.of(source);
-                        love.crysh.long2.ints.Int256 integer = love.crysh.long2.ints.Int256.of(source);
-                        love.crysh.long2.ints.Int256 floor = love.crysh.long2.ints.Int256.ofFloor(source);
+                        love.crysh.long2.integrals.Int256 integer = love.crysh.long2.integrals.Int256.of(source);
+                        love.crysh.long2.integrals.Int256 floor = love.crysh.long2.integrals.Int256.ofFloor(source);
                     }
                     static void interoperate(Target mutable,
                             love.crysh.long2.binaries.binary256.Binary256 immutable) {
@@ -168,7 +168,7 @@ class BinaryContractTest extends ProcessorTestSupport {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"long", "float", "double", "java.lang.String", "byte[]", "love.crysh.long2.util.interfaces.Int<?>", "love.crysh.long2.util.interfaces.Binary<?>"})
+    @ValueSource(strings = {"long", "float", "double", "java.lang.String", "byte[]", "love.crysh.long2.util.interfaces.Integral<?>", "love.crysh.long2.util.interfaces.Binary<?>"})
     void rejectsMissingStaticFactory(String parameterType) throws IOException {
         String declarations = BINARY_DECLARATIONS.replace(
                 "public static Target of(" + parameterType + " value) { return null; }", "");

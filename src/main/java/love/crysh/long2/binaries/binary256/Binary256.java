@@ -5,10 +5,10 @@ import java.util.Objects;
 import love.crysh.long2.util.interfaces.Binary;
 import love.crysh.long2.util.interfaces.BinaryMath;
 import love.crysh.long2.util.interfaces.ImmutableBinary;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.binaries.internal.BinaryComparison;
 import love.crysh.long2.binaries.internal.UnsignedWords;
-import love.crysh.long2.ints.Int256;
+import love.crysh.long2.integrals.Int256;
 
 import static love.crysh.long2.binaries.binary256.Binary256Encoding.BIAS;
 import static love.crysh.long2.binaries.binary256.Binary256Encoding.FRACTION_MASK;
@@ -214,9 +214,9 @@ public final class Binary256 implements ImmutableBinary<Binary256>, BinaryMath {
     /**
      * 从完整整数直接舍入，最小负数的幅值按原始位模式读取。
      *
-     * @see Binary#of(Int)
+     * @see Binary#of(Integral)
      */
-    public static Binary256 of(Int<?> value) {
+    public static Binary256 of(Integral<?> value) {
         Objects.requireNonNull(value);
         if (value instanceof Int256 fixed) {
             return fromInt256(fixed);
@@ -275,7 +275,7 @@ public final class Binary256 implements ImmutableBinary<Binary256>, BinaryMath {
     }
 
     /** boundary 是包含 bit count 的原始分组，检查其下方的 count 位，发现非零组即停止。 */
-    private static boolean anyLowIntegerBits(Int<?> value, int groups, int count, long boundary) {
+    private static boolean anyLowIntegerBits(Integral<?> value, int groups, int count, long boundary) {
         int bits = count & 63;
         if (bits != 0 && (boundary & ((1L << bits) - 1)) != 0) {
             return true;

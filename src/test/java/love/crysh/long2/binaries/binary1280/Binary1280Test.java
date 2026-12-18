@@ -10,12 +10,12 @@ import org.junit.jupiter.api.Test;
 import love.crysh.long2.util.interfaces.Binary;
 import love.crysh.long2.util.interfaces.Binary.Comparison;
 import love.crysh.long2.util.interfaces.BinaryMath;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.binaries.binary256.Binary256;
 import love.crysh.long2.binaries.binary640.Binary640;
-import love.crysh.long2.ints.Int1024;
-import love.crysh.long2.ints.Int256;
-import love.crysh.long2.ints.Int512;
+import love.crysh.long2.integrals.Int1024;
+import love.crysh.long2.integrals.Int256;
+import love.crysh.long2.integrals.Int512;
 
 import static love.crysh.long2.binaries.binary1280.Binary1280.*;
 import static love.crysh.long2.binaries.binary1280.Binary1280Reference.*;
@@ -224,9 +224,9 @@ class Binary1280Test {
         BigInteger tie = BigInteger.ONE.shiftLeft(1252).add(BigInteger.ONE);
         for (BigInteger integer : new BigInteger[] {tie, tie.add(BigInteger.TWO), tie.negate(),
                 tie.add(BigInteger.TWO).negate(), BigInteger.ONE.shiftLeft(1279).negate()}) {
-            Int<?> source = (Int<?>) Proxy.newProxyInstance(Int.class.getClassLoader(),
-                    new Class<?>[] {Int.class}, (proxy, method, args) -> switch (method.getName()) {
-                        case "format" -> new Int.Format(1280);
+            Integral<?> source = (Integral<?>) Proxy.newProxyInstance(Integral.class.getClassLoader(),
+                    new Class<?>[] {Integral.class}, (proxy, method, args) -> switch (method.getName()) {
+                        case "format" -> new Integral.Format(1280);
                         case "isNegative" -> integer.signum() < 0;
                         case "bitLength" -> integer.bitLength();
                         case "getLong" -> integer.shiftRight(64 * (19 - (int) args[0])).longValue();

@@ -11,7 +11,7 @@ import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 
 import love.crysh.long2.util.interfaces.Binary;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 
 class Binary640ContractTest {
     @Test
@@ -25,7 +25,7 @@ class Binary640ContractTest {
             assertNotNull(field.get(null));
             assertEquals(name.equals("FORMAT") ? Binary.Format.class : Binary640.class, field.getType());
         }
-        for (Class<?> parameter : new Class<?>[] {long.class, float.class, double.class, String.class, byte[].class, Int.class, Binary.class}) {
+        for (Class<?> parameter : new Class<?>[] {long.class, float.class, double.class, String.class, byte[].class, Integral.class, Binary.class}) {
             var method = Binary640.class.getDeclaredMethod("of", parameter);
             assertTrue(Modifier.isPublic(method.getModifiers()));
             assertTrue(Modifier.isStatic(method.getModifiers()));
@@ -59,7 +59,7 @@ class Binary640ContractTest {
             assertThrows(NullPointerException.class, () -> value.compareNumerically(null));
         }
         assertThrows(NullPointerException.class, () -> Binary640.of((Binary<?>) null));
-        assertThrows(NullPointerException.class, () -> Binary640.of((Int<?>) null));
+        assertThrows(NullPointerException.class, () -> Binary640.of((Integral<?>) null));
         assertThrows(NullPointerException.class, () -> Binary640.of((String) null));
         assertFalse(Binary640.isValid(null));
     }

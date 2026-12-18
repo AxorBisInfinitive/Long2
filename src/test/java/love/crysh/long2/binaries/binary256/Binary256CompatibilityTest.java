@@ -14,9 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import love.crysh.long2.util.interfaces.Binary;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.binaries.binary256.baseline.Binary256Baseline;
-import love.crysh.long2.ints.Int256;
+import love.crysh.long2.integrals.Int256;
 
 /** 比较冻结基线的完整输出编码，NaN 的符号和 payload 差异也必须使测试失败。 */
 class Binary256CompatibilityTest {
@@ -615,7 +615,7 @@ class Binary256CompatibilityTest {
                 for (int delta : new int[] {-1, 0, 1}) {
                     BigInteger magnitude = center.add(BigInteger.valueOf(delta));
                     for (boolean negative : new boolean[] {false, true}) {
-                        Int<?> source = integer(width, negative ? magnitude.negate() : magnitude);
+                        Integral<?> source = integer(width, negative ? magnitude.negate() : magnitude);
                         Binary256 actual = Binary256.of(source);
                         assertRaw(Binary256Baseline.of(source), actual, "wide integer rounding length=" + length);
                         assertEquals(raw(Binary256Reference.round(negative, magnitude, ONE, 0)), raw(actual));
@@ -674,7 +674,7 @@ class Binary256CompatibilityTest {
                     BigInteger signed = negative ? magnitude.negate() : magnitude;
                     int[] reads = new int[2];
                     Binary256 actual = Binary256.of(integer(width, signed, reads));
-                    assertRaw(Binary256Baseline.of(integer(width, signed)), actual, "bounded Int length=" + length);
+                    assertRaw(Binary256Baseline.of(integer(width, signed)), actual, "bounded Integral length=" + length);
                     assertEquals(0, reads[0], "testBit reads");
                     assertEquals(0, reads[1], "bitCount reads");
                 }
@@ -688,7 +688,7 @@ class Binary256CompatibilityTest {
             BigInteger minimum = ONE.shiftLeft(width - 1).negate();
             int[] reads = new int[2];
             assertRaw(Binary256Baseline.of(integer(width, minimum)), Binary256.of(integer(width, minimum, reads)),
-                    "minimum Int width=" + width);
+                    "minimum Integral width=" + width);
             assertEquals(0, reads[0]);
             assertEquals(0, reads[1]);
         }
@@ -1756,7 +1756,7 @@ class Binary256CompatibilityTest {
         }
     }
 
-    private static void assertInteger(Int<?> source, String label) {
+    private static void assertInteger(Integral<?> source, String label) {
         assertRaw(Binary256Baseline.of(source), Binary256.of(source), label);
     }
 
@@ -1781,7 +1781,7 @@ class Binary256CompatibilityTest {
                 }
             }
             for (BigInteger value : values) {
-                assertInteger(integer(width, value), "generic Int width=" + width + " bitLength=" + value.bitLength());
+                assertInteger(integer(width, value), "generic Integral width=" + width + " bitLength=" + value.bitLength());
             }
         }
     }
@@ -1818,7 +1818,7 @@ class Binary256CompatibilityTest {
     @Test
     void preservesNullFailuresBeforeSpecialValueShortcuts() {
         assertFailure(NullPointerException.class, () -> Binary256Baseline.of((Binary<?>) null), () -> Binary256.of((Binary<?>) null), "of Binary null");
-        assertFailure(NullPointerException.class, () -> Binary256Baseline.of((Int<?>) null), () -> Binary256.of((Int<?>) null), "of Int null");
+        assertFailure(NullPointerException.class, () -> Binary256Baseline.of((Integral<?>) null), () -> Binary256.of((Integral<?>) null), "of Integral null");
         for (Bits bits : specialValues()) {
             Binary256 actual = bits.actual();
             Binary256Baseline expected = bits.baseline();

@@ -4,7 +4,7 @@ import java.util.Objects;
 
 import love.crysh.long2.util.interfaces.Binary;
 import love.crysh.long2.util.interfaces.BinaryMath;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.util.interfaces.MutableBinary;
 import love.crysh.long2.binaries.internal.BinaryComparison;
 
@@ -310,7 +310,7 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
         return new MutableBinary1280().setRawBytes(bytes);
     }
 
-    public static MutableBinary1280 of(Int<?> value) {
+    public static MutableBinary1280 of(Integral<?> value) {
         return new MutableBinary1280().set(value).finishTemporary();
     }
 
@@ -360,7 +360,7 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
     }
 
     @Override
-    public MutableBinary1280 set(Int<?> value) {
+    public MutableBinary1280 set(Integral<?> value) {
         checkMutationAllowed();
         Objects.requireNonNull(value);
         readingExternal = true;

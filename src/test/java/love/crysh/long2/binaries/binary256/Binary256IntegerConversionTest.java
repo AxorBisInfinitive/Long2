@@ -12,7 +12,7 @@ import java.util.function.IntConsumer;
 
 import org.junit.jupiter.api.Test;
 
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 
 class Binary256IntegerConversionTest {
     private static final BigInteger ONE = BigInteger.ONE;
@@ -146,11 +146,11 @@ class Binary256IntegerConversionTest {
     }
 
     /** 除格式、符号、有效位数和分组外，任何源操作都使测试失败。 */
-    private static Int<?> integer(int width, BigInteger signed, IntConsumer read) {
-        Int.Format format = new Int.Format(width);
+    private static Integral<?> integer(int width, BigInteger signed, IntConsumer read) {
+        Integral.Format format = new Integral.Format(width);
         assertTrue(signed.bitLength() < width);
         int groups = width / 64;
-        return (Int<?>) Proxy.newProxyInstance(Int.class.getClassLoader(), new Class<?>[] {Int.class},
+        return (Integral<?>) Proxy.newProxyInstance(Integral.class.getClassLoader(), new Class<?>[] {Integral.class},
                 (proxy, method, arguments) -> switch (method.getName()) {
                     case "format" -> format;
                     case "isNegative" -> signed.signum() < 0;

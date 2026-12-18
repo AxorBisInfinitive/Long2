@@ -9,8 +9,8 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
-import love.crysh.long2.util.interfaces.Int;
-import love.crysh.long2.ints.Int1024;
+import love.crysh.long2.util.interfaces.Integral;
+import love.crysh.long2.integrals.Int1024;
 
 class Int1024Binary256Test {
     @Test
@@ -59,6 +59,6 @@ class Int1024Binary256Test {
     private static void check(Int1024 integer) {
         BigInteger value = new BigInteger(integer.toBytes());
         Binary256 expected = Binary256Reference.round(value.signum() < 0, value.abs(), BigInteger.ONE, 0);
-        assertArrayEquals(expected.toBytes(), Binary256.of((Int<?>) integer).toBytes());
+        assertArrayEquals(expected.toBytes(), Binary256.of((Integral<?>) integer).toBytes());
     }
 }

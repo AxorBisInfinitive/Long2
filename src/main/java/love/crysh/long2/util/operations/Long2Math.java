@@ -6,20 +6,20 @@ import love.crysh.long2.binaries.binary1280.Binary1280;
 import love.crysh.long2.binaries.binary1280.MutableBinary1280;
 import love.crysh.long2.binaries.binary256.Binary256;
 import love.crysh.long2.binaries.binary640.Binary640;
-import love.crysh.long2.ints.Int1024;
-import love.crysh.long2.ints.Int128;
-import love.crysh.long2.ints.Int256;
-import love.crysh.long2.ints.Int512;
+import love.crysh.long2.integrals.Int1024;
+import love.crysh.long2.integrals.Int128;
+import love.crysh.long2.integrals.Int256;
+import love.crysh.long2.integrals.Int512;
 import love.crysh.long2.util.interfaces.Binary;
 import love.crysh.long2.util.interfaces.BinaryMath;
 import love.crysh.long2.util.interfaces.ImmutableBinary;
-import love.crysh.long2.util.interfaces.Int;
-import love.crysh.long2.util.interfaces.IntMath;
+import love.crysh.long2.util.interfaces.Integral;
+import love.crysh.long2.util.interfaces.IntegralMath;
 import love.crysh.long2.util.interfaces.MutableBinary;
 
 /**
- * 转发 {@link BinaryMath} 的数学函数及 {@link IntMath} 的 abs、max 和 min。
- * 具体类型重载保留结果类型，{@code Binary<?>} 和 {@code Int<?>} 重载根据操作数的实际类型分派。
+ * 转发 {@link BinaryMath} 的数学函数及 {@link IntegralMath} 的 abs、max 和 min。
+ * 具体类型重载保留结果类型，{@code Binary<?>} 和 {@code Integral<?>} 重载根据操作数的实际类型分派。
  *
  * <p>支持 {@link Binary256}、{@link Binary640}、{@link Binary1280}、{@link MutableBinary1280}、
  * {@link Int128}、{@link Int256}、{@link Int512} 和 {@link Int1024}。
@@ -312,7 +312,7 @@ public final class Long2Math {
     }
 
     /** 按当前位宽取绝对值，最小值仍返回最小值。 */
-    public static Int<?> abs(Int<?> value) {
+    public static Integral<?> abs(Integral<?> value) {
         Objects.requireNonNull(value, "value");
         return switch (value) {
             case Int128 v -> abs(v);
@@ -340,11 +340,11 @@ public final class Long2Math {
     }
 
     /** 返回同一具体类型中数值较大的参数，相等时返回 a。 */
-    public static Int<?> max(Int<?> a, Int<?> b) {
+    public static Integral<?> max(Integral<?> a, Integral<?> b) {
         Objects.requireNonNull(a, "a");
         Objects.requireNonNull(b, "b");
         if (a.getClass() != b.getClass()) {
-            throw new IllegalArgumentException("max requires operands of the same Int type: "
+            throw new IllegalArgumentException("max requires operands of the same Integral type: "
                     + a.getClass().getName() + ", " + b.getClass().getName());
         }
         return switch (a) {
@@ -373,11 +373,11 @@ public final class Long2Math {
     }
 
     /** 返回同一具体类型中数值较小的参数，相等时返回 a。 */
-    public static Int<?> min(Int<?> a, Int<?> b) {
+    public static Integral<?> min(Integral<?> a, Integral<?> b) {
         Objects.requireNonNull(a, "a");
         Objects.requireNonNull(b, "b");
         if (a.getClass() != b.getClass()) {
-            throw new IllegalArgumentException("min requires operands of the same Int type: "
+            throw new IllegalArgumentException("min requires operands of the same Integral type: "
                     + a.getClass().getName() + ", " + b.getClass().getName());
         }
         return switch (a) {
@@ -389,8 +389,8 @@ public final class Long2Math {
         };
     }
 
-    private static IllegalArgumentException unsupported(Int<?> value) {
-        return new IllegalArgumentException("Unsupported Int type: " + value.getClass().getName());
+    private static IllegalArgumentException unsupported(Integral<?> value) {
+        return new IllegalArgumentException("Unsupported Integral type: " + value.getClass().getName());
     }
 
     private static IllegalArgumentException unsupported(Binary<?> value) {

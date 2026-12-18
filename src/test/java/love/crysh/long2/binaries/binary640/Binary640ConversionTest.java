@@ -12,11 +12,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 import love.crysh.long2.util.interfaces.Binary;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.binaries.binary256.Binary256;
-import love.crysh.long2.ints.Int256;
-import love.crysh.long2.ints.Int512;
-import love.crysh.long2.ints.Int1024;
+import love.crysh.long2.integrals.Int256;
+import love.crysh.long2.integrals.Int512;
+import love.crysh.long2.integrals.Int1024;
 
 class Binary640ConversionTest {
     @Test
@@ -118,7 +118,7 @@ class Binary640ConversionTest {
         assertEquals(Binary256.POSITIVE_INFINITY, Binary256.of(Binary640.MAX_VALUE));
     }
 
-    private static Int<?> integer(int width, BigInteger value) {
+    private static Integral<?> integer(int width, BigInteger value) {
         byte[] bytes = new byte[width / 8];
         Arrays.fill(bytes, value.signum() < 0 ? (byte) -1 : 0);
         byte[] raw = value.toByteArray();

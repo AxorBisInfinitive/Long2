@@ -3,7 +3,7 @@ package love.crysh.long2.binaries.binary256.baseline;
 import java.util.Objects;
 
 import love.crysh.long2.util.interfaces.Binary;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.binaries.internal.BinaryComparison;
 
 /**
@@ -124,10 +124,10 @@ public final class Binary256Baseline implements Binary<Binary256Baseline> {
         return fromDyadic(negative, UnsignedWords.trim(new long[] {magnitude}), scale);
     }
 
-    public static Binary256Baseline of(Int<?> value) {
+    public static Binary256Baseline of(Integral<?> value) {
         Objects.requireNonNull(value);
         boolean negative = value.isNegative();
-        Int<?> magnitude = negative ? value.negate() : value;
+        Integral<?> magnitude = negative ? value.negate() : value;
         long length = (long) magnitude.bitLength() + (magnitude.isNegative() ? 1 : 0);
         if (length > FORMAT.maxExponent() + 1L) {
             return infinity(negative);

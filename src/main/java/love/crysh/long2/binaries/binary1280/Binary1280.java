@@ -5,7 +5,7 @@ import java.util.Objects;
 import love.crysh.long2.util.interfaces.Binary;
 import love.crysh.long2.util.interfaces.BinaryMath;
 import love.crysh.long2.util.interfaces.ImmutableBinary;
-import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.binaries.internal.BinaryComparison;
 import love.crysh.long2.binaries.internal.UnsignedWords;
 
@@ -190,7 +190,7 @@ public final class Binary1280 implements ImmutableBinary<Binary1280>, BinaryMath
         return Binary1280Rounding.roundDyadic(negative, new long[] {magnitude}, scale);
     }
 
-    public static Binary1280 of(Int<?> value) {
+    public static Binary1280 of(Integral<?> value) {
         Objects.requireNonNull(value);
         boolean negative = value.isNegative();
         int length = value.bitLength();
