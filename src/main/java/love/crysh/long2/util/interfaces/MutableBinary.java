@@ -1,4 +1,4 @@
-package love.crysh.long2;
+package love.crysh.long2.util.interfaces;
 
 /**
  * 可变的二进制浮点数契约。

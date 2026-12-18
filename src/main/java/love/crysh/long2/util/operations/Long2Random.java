@@ -1,4 +1,4 @@
-package love.crysh.long2;
+package love.crysh.long2.util.operations;
 
 import java.util.Objects;
 import java.util.random.RandomGenerator;

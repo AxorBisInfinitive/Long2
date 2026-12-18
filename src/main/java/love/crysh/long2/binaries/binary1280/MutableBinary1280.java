@@ -2,10 +2,10 @@ package love.crysh.long2.binaries.binary1280;
 
 import java.util.Objects;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.BinaryMath;
-import love.crysh.long2.Int;
-import love.crysh.long2.MutableBinary;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.BinaryMath;
+import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.MutableBinary;
 import love.crysh.long2.binaries.internal.BinaryComparison;
 
 import static love.crysh.long2.binaries.binary1280.Binary1280Encoding.*;

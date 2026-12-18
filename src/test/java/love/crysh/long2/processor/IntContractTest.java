@@ -13,11 +13,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Int;
 
 class IntContractTest extends ProcessorTestSupport {
     private static final String DECLARATIONS = """
-            public static final love.crysh.long2.Int.Format FORMAT = null;
+            public static final love.crysh.long2.util.interfaces.Int.Format FORMAT = null;
             public static final Target ZERO = null;
             public static final Target ONE = null;
             public static final Target MAX_VALUE = null;
@@ -27,8 +27,8 @@ class IntContractTest extends ProcessorTestSupport {
             public static Target of(double value) { return null; }
             public static Target of(long[] value) { return null; }
             public static Target of(byte[] value) { return null; }
-            public static Target of(love.crysh.long2.Int<?> value) { return null; }
-            public static Target of(love.crysh.long2.Binary<?> value) { return null; }
+            public static Target of(love.crysh.long2.util.interfaces.Int<?> value) { return null; }
+            public static Target of(love.crysh.long2.util.interfaces.Binary<?> value) { return null; }
             public static Target parseInt(java.lang.String value) { return null; }
             public static Target parseHexInt(java.lang.String value) { return null; }
             public static boolean isValid(java.lang.String value) { return false; }
@@ -40,15 +40,15 @@ class IntContractTest extends ProcessorTestSupport {
         assertCompiles(fixture(DECLARATIONS, "") + """
                 class Caller {
                     static Target restore(byte[] bytes) { return Target.of(bytes); }
-                    static byte[] encode(love.crysh.long2.Int<?> value) { return value.toBytes(); }
+                    static byte[] encode(love.crysh.long2.util.interfaces.Int<?> value) { return value.toBytes(); }
                     static boolean decimal(String value) { return Target.isValid(value); }
                     static boolean hex(String value) { return Target.isHexValid(value); }
-                    static love.crysh.long2.Int.Format format(love.crysh.long2.Int<?> value) { return value.format(); }
-                    static Target integer(love.crysh.long2.Int<?> value) { return Target.of(value); }
-                    static Target binary(love.crysh.long2.Binary<?> value) { return Target.of(value); }
-                    static int primitiveInt(love.crysh.long2.Int<?> value) { return value.toInt(); }
-                    static long primitiveLong(love.crysh.long2.Int<?> value) { return value.toLong(); }
-                    static float primitiveFloat(love.crysh.long2.Int<?> value) { return value.toFloat(); }
+                    static love.crysh.long2.util.interfaces.Int.Format format(love.crysh.long2.util.interfaces.Int<?> value) { return value.format(); }
+                    static Target integer(love.crysh.long2.util.interfaces.Int<?> value) { return Target.of(value); }
+                    static Target binary(love.crysh.long2.util.interfaces.Binary<?> value) { return Target.of(value); }
+                    static int primitiveInt(love.crysh.long2.util.interfaces.Int<?> value) { return value.toInt(); }
+                    static long primitiveLong(love.crysh.long2.util.interfaces.Int<?> value) { return value.toLong(); }
+                    static float primitiveFloat(love.crysh.long2.util.interfaces.Int<?> value) { return value.toFloat(); }
                     static Target fromFloat(float value) { return Target.of(value); }
                 }
                 """);
@@ -121,7 +121,7 @@ class IntContractTest extends ProcessorTestSupport {
         String declaration = "public static Target of(float value) { return null; }";
         String replacement = switch (variant) {
             case "boxed" -> "public static Target of(java.lang.Float value) { return null; }";
-            case "wrongReturn" -> "public static love.crysh.long2.Int<?> of(float value) { return null; }";
+            case "wrongReturn" -> "public static love.crysh.long2.util.interfaces.Int<?> of(float value) { return null; }";
             default -> "";
         };
         String source = fixture(DECLARATIONS.replace(declaration, replacement), "");
@@ -135,7 +135,7 @@ class IntContractTest extends ProcessorTestSupport {
     @ParameterizedTest
     @ValueSource(strings = {"missing", "wrongType", "inherited"})
     void requiresTheDirectFormatConstant(String variant) throws IOException {
-        String declaration = "public static final love.crysh.long2.Int.Format FORMAT = null;";
+        String declaration = "public static final love.crysh.long2.util.interfaces.Int.Format FORMAT = null;";
         String replacement = variant.equals("wrongType") ? "public static final Object FORMAT = null;" : "";
         String source = fixture(DECLARATIONS.replace(declaration, replacement), "");
         if (variant.equals("inherited")) {
@@ -144,11 +144,11 @@ class IntContractTest extends ProcessorTestSupport {
         }
         Compilation result = compile(source);
         assertFalse(result.success(), result.messages());
-        assertTrue(result.messages().contains("public static love.crysh.long2.Int.Format FORMAT"), result.messages());
+        assertTrue(result.messages().contains("public static love.crysh.long2.util.interfaces.Int.Format FORMAT"), result.messages());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"love.crysh.long2.Int<?>", "love.crysh.long2.Binary<?>"})
+    @ValueSource(strings = {"love.crysh.long2.util.interfaces.Int<?>", "love.crysh.long2.util.interfaces.Binary<?>"})
     void requiresDirectInterfaceSourceFactories(String sourceType) throws IOException {
         String declaration = "public static Target of(" + sourceType + " value) { return null; }";
         Compilation missing = compile(fixture(DECLARATIONS.replace(declaration, ""), ""));
@@ -158,26 +158,26 @@ class IntContractTest extends ProcessorTestSupport {
                         .replace("class Target implements", "class Target extends Base implements"));
         assertMissingFactory(inherited, sourceType);
         Compilation wrongReturn = compile(fixture(DECLARATIONS.replace(declaration,
-                declaration.replace("Target of(", "love.crysh.long2.Int<?> of(")), ""));
+                declaration.replace("Target of(", "love.crysh.long2.util.interfaces.Int<?> of(")), ""));
         assertMissingFactory(wrongReturn, sourceType);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Target", "Object", "love.crysh.long2.Int", "love.crysh.long2.Int<Target>",
+    @ValueSource(strings = {"Target", "Object", "love.crysh.long2.util.interfaces.Int", "love.crysh.long2.util.interfaces.Int<Target>",
             "love.crysh.long2.ints.Int256"})
     void preservesTheCompleteIntegerSourceInterface(String sourceType) throws IOException {
-        Compilation result = compile(fixture(DECLARATIONS.replace("of(love.crysh.long2.Int<?> value)",
+        Compilation result = compile(fixture(DECLARATIONS.replace("of(love.crysh.long2.util.interfaces.Int<?> value)",
                 "of(" + sourceType + " value)"), ""));
-        assertMissingFactory(result, "love.crysh.long2.Int<?>");
+        assertMissingFactory(result, "love.crysh.long2.util.interfaces.Int<?>");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Object", "love.crysh.long2.Binary", "love.crysh.long2.Binary<love.crysh.long2.binaries.binary256.Binary256>",
+    @ValueSource(strings = {"Object", "love.crysh.long2.util.interfaces.Binary", "love.crysh.long2.util.interfaces.Binary<love.crysh.long2.binaries.binary256.Binary256>",
             "love.crysh.long2.binaries.binary256.Binary256"})
     void requiresTheCompleteBinarySourceInterface(String sourceType) throws IOException {
-        Compilation result = compile(fixture(DECLARATIONS.replace("of(love.crysh.long2.Binary<?> value)",
+        Compilation result = compile(fixture(DECLARATIONS.replace("of(love.crysh.long2.util.interfaces.Binary<?> value)",
                 "of(" + sourceType + " value)"), ""));
-        assertMissingFactory(result, "love.crysh.long2.Binary<?>");
+        assertMissingFactory(result, "love.crysh.long2.util.interfaces.Binary<?>");
     }
 
     private static void assertMissingFactory(Compilation result, String sourceType) {
@@ -187,7 +187,7 @@ class IntContractTest extends ProcessorTestSupport {
     }
 
     private static String fixture(String declarations, String omittedMethod) {
-        StringBuilder source = new StringBuilder("class Target implements love.crysh.long2.Int<Target> {\n");
+        StringBuilder source = new StringBuilder("class Target implements love.crysh.long2.util.interfaces.Int<Target> {\n");
         source.append(declarations);
         for (Method method : Int.class.getMethods()) {
             if (!Modifier.isAbstract(method.getModifiers()) || method.isSynthetic()

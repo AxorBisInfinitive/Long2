@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.BiFunction;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.MutableBinary;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.MutableBinary;
 import love.crysh.long2.binaries.binary256.Binary256;
 import org.junit.jupiter.api.Test;
 

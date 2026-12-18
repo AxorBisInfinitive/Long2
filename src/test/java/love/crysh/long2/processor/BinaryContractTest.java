@@ -15,20 +15,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.ImmutableBinary;
-import love.crysh.long2.MutableBinary;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.ImmutableBinary;
+import love.crysh.long2.util.interfaces.MutableBinary;
 
 class BinaryContractTest extends ProcessorTestSupport {
     private static final String BINARY_DECLARATIONS = """
-            public static final love.crysh.long2.Binary.Format FORMAT = null;
+            public static final love.crysh.long2.util.interfaces.Binary.Format FORMAT = null;
             public static Target of(long value) { return null; }
             public static Target of(float value) { return null; }
             public static Target of(double value) { return null; }
             public static Target of(java.lang.String value) { return null; }
             public static Target of(byte[] value) { return null; }
-            public static Target of(love.crysh.long2.Int<?> value) { return null; }
-            public static Target of(love.crysh.long2.Binary<?> value) { return null; }
+            public static Target of(love.crysh.long2.util.interfaces.Int<?> value) { return null; }
+            public static Target of(love.crysh.long2.util.interfaces.Binary<?> value) { return null; }
             public static boolean isValid(java.lang.String value) { return false; }
             """;
     private static final String IMMUTABLE_DECLARATIONS = BINARY_DECLARATIONS + """
@@ -48,14 +48,14 @@ class BinaryContractTest extends ProcessorTestSupport {
         assertCompiles(fixture(BINARY_DECLARATIONS) + fixture(BINARY_DECLARATIONS).replace("Target", "Peer") + """
                 class Caller {
                     static Target convert(long integer, float single, double binary64,
-                            love.crysh.long2.Int<?> wide, Peer peer) {
+                            love.crysh.long2.util.interfaces.Int<?> wide, Peer peer) {
                         Target a = Target.of(integer);
                         Target b = Target.of(single);
                         Target c = Target.of(binary64);
                         Target d = Target.of(wide);
                         return Target.of(peer);
                     }
-                    static <T extends love.crysh.long2.Binary<T>> int compare(T left, T right) {
+                    static <T extends love.crysh.long2.util.interfaces.Binary<T>> int compare(T left, T right) {
                         return switch (left.compareNumerically(right)) {
                             case LESS -> -1;
                             case EQUAL -> 0;
@@ -63,10 +63,10 @@ class BinaryContractTest extends ProcessorTestSupport {
                             case UNORDERED -> 2;
                         };
                     }
-                    static <T extends love.crysh.long2.Binary<T>> String format(T value, int digits) {
+                    static <T extends love.crysh.long2.util.interfaces.Binary<T>> String format(T value, int digits) {
                         return value.toString(digits) + value.toScientificString(digits);
                     }
-                    static byte[] bytes(love.crysh.long2.Binary<?> value) {
+                    static byte[] bytes(love.crysh.long2.util.interfaces.Binary<?> value) {
                         return value.toBytes();
                     }
                     static Target restore(byte[] value) {
@@ -75,7 +75,7 @@ class BinaryContractTest extends ProcessorTestSupport {
                     static boolean valid(String value) {
                         return Target.isValid(value);
                     }
-                    static <T extends love.crysh.long2.Binary<T>> T ulp(T value) {
+                    static <T extends love.crysh.long2.util.interfaces.Binary<T>> T ulp(T value) {
                         return value.ulp();
                     }
                 }
@@ -86,11 +86,11 @@ class BinaryContractTest extends ProcessorTestSupport {
     void acceptsMutableImplementationWithoutConstantsAndAsCrossFormatSource() throws IOException {
         assertCompiles(fixture(BINARY_DECLARATIONS, "", MutableBinary.class) + """
                 class Caller {
-                    static <T extends love.crysh.long2.MutableBinary<T>> T update(T left, T right) {
+                    static <T extends love.crysh.long2.util.interfaces.MutableBinary<T>> T update(T left, T right) {
                         return left.set(right).addAssign(right);
                     }
                     static void convert(Target source) {
-                        love.crysh.long2.Binary<?> value = source;
+                        love.crysh.long2.util.interfaces.Binary<?> value = source;
                         Target mutable = Target.of(value);
                         love.crysh.long2.binaries.binary256.Binary256 binary =
                                 love.crysh.long2.binaries.binary256.Binary256.of(source);
@@ -110,9 +110,9 @@ class BinaryContractTest extends ProcessorTestSupport {
     @Test
     void acceptsImplementationOfBothMarkersWithoutSpecialApRule() throws IOException {
         String source = fixture(IMMUTABLE_DECLARATIONS, "", ImmutableBinary.class)
-                .replace("implements love.crysh.long2.ImmutableBinary<Target>",
-                        "implements love.crysh.long2.ImmutableBinary<Target>, "
-                                + "love.crysh.long2.MutableBinary<Target>");
+                .replace("implements love.crysh.long2.util.interfaces.ImmutableBinary<Target>",
+                        "implements love.crysh.long2.util.interfaces.ImmutableBinary<Target>, "
+                                + "love.crysh.long2.util.interfaces.MutableBinary<Target>");
         StringBuilder combined = new StringBuilder(source);
         combined.setLength(combined.length() - 2);
         appendInstanceMethods(combined, MutableBinary.class, "");
@@ -124,8 +124,8 @@ class BinaryContractTest extends ProcessorTestSupport {
     void immutableValuesCannotBeAssignedToMutableInterfaceVariables() throws IOException {
         Compilation result = compile("""
                 class Caller {
-                    static void check(love.crysh.long2.ImmutableBinary<?> immutable) {
-                        love.crysh.long2.MutableBinary<?> value = immutable;
+                    static void check(love.crysh.long2.util.interfaces.ImmutableBinary<?> immutable) {
+                        love.crysh.long2.util.interfaces.MutableBinary<?> value = immutable;
                     }
                 }
                 """, false, null);
@@ -138,18 +138,18 @@ class BinaryContractTest extends ProcessorTestSupport {
     @Test
     void requiresFormatOnMutableImplementation() throws IOException {
         Compilation result = compile(fixture(BINARY_DECLARATIONS.replace(
-                "public static final love.crysh.long2.Binary.Format FORMAT = null;", ""), "", MutableBinary.class));
+                "public static final love.crysh.long2.util.interfaces.Binary.Format FORMAT = null;", ""), "", MutableBinary.class));
         assertFalse(result.success(), result.messages());
-        assertTrue(result.messages().contains("must declare: public static love.crysh.long2.Binary.Format FORMAT"),
+        assertTrue(result.messages().contains("must declare: public static love.crysh.long2.util.interfaces.Binary.Format FORMAT"),
                 result.messages());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "public static love.crysh.long2.Binary<?> of(love.crysh.long2.Binary<?> value) { return null; }"})
+    @ValueSource(strings = {"", "public static love.crysh.long2.util.interfaces.Binary<?> of(love.crysh.long2.util.interfaces.Binary<?> value) { return null; }"})
     void requiresMutableFactoryWithConcreteReturnType(String replacement) throws IOException {
         String declarations = BINARY_DECLARATIONS.replace(
-                "public static Target of(love.crysh.long2.Binary<?> value) { return null; }", replacement);
-        assertMissingFactory(compile(fixture(declarations, "", MutableBinary.class)), "love.crysh.long2.Binary<?>");
+                "public static Target of(love.crysh.long2.util.interfaces.Binary<?> value) { return null; }", replacement);
+        assertMissingFactory(compile(fixture(declarations, "", MutableBinary.class)), "love.crysh.long2.util.interfaces.Binary<?>");
     }
 
     @ParameterizedTest
@@ -168,7 +168,7 @@ class BinaryContractTest extends ProcessorTestSupport {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"long", "float", "double", "java.lang.String", "byte[]", "love.crysh.long2.Int<?>", "love.crysh.long2.Binary<?>"})
+    @ValueSource(strings = {"long", "float", "double", "java.lang.String", "byte[]", "love.crysh.long2.util.interfaces.Int<?>", "love.crysh.long2.util.interfaces.Binary<?>"})
     void rejectsMissingStaticFactory(String parameterType) throws IOException {
         String declarations = BINARY_DECLARATIONS.replace(
                 "public static Target of(" + parameterType + " value) { return null; }", "");
@@ -176,26 +176,26 @@ class BinaryContractTest extends ProcessorTestSupport {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Target", "Object", "love.crysh.long2.Binary", "love.crysh.long2.Binary<Target>"})
+    @ValueSource(strings = {"Target", "Object", "love.crysh.long2.util.interfaces.Binary", "love.crysh.long2.util.interfaces.Binary<Target>"})
     void rejectsChangedCrossFormatSourceType(String parameterType) throws IOException {
-        String declarations = BINARY_DECLARATIONS.replace("of(love.crysh.long2.Binary<?> value)",
+        String declarations = BINARY_DECLARATIONS.replace("of(love.crysh.long2.util.interfaces.Binary<?> value)",
                 "of(" + parameterType + " value)");
-        assertMissingFactory(compile(fixture(declarations)), "love.crysh.long2.Binary<?>");
+        assertMissingFactory(compile(fixture(declarations)), "love.crysh.long2.util.interfaces.Binary<?>");
     }
 
     @Test
     void rejectsContractReturnTypeInsteadOfTargetType() throws IOException {
-        String declarations = BINARY_DECLARATIONS.replace("Target of(love.crysh.long2.Binary<?> value)",
-                "love.crysh.long2.Binary<?> of(love.crysh.long2.Binary<?> value)");
-        assertMissingFactory(compile(fixture(declarations)), "love.crysh.long2.Binary<?>");
+        String declarations = BINARY_DECLARATIONS.replace("Target of(love.crysh.long2.util.interfaces.Binary<?> value)",
+                "love.crysh.long2.util.interfaces.Binary<?> of(love.crysh.long2.util.interfaces.Binary<?> value)");
+        assertMissingFactory(compile(fixture(declarations)), "love.crysh.long2.util.interfaces.Binary<?>");
     }
 
     @Test
     void rejectsWrongFormatFieldType() throws IOException {
         Compilation result = compile(fixture(BINARY_DECLARATIONS.replace(
-                "love.crysh.long2.Binary.Format FORMAT", "Object FORMAT")));
+                "love.crysh.long2.util.interfaces.Binary.Format FORMAT", "Object FORMAT")));
         assertFalse(result.success(), result.messages());
-        assertTrue(result.messages().contains("must declare: public static love.crysh.long2.Binary.Format FORMAT"),
+        assertTrue(result.messages().contains("must declare: public static love.crysh.long2.util.interfaces.Binary.Format FORMAT"),
                 result.messages());
     }
 

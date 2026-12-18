@@ -13,8 +13,8 @@ import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
 
-import love.crysh.long2.Int;
-import love.crysh.long2.IntMath;
+import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.IntMath;
 
 class IntModularArithmeticTest {
     @Test

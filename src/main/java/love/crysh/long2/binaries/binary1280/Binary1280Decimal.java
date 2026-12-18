@@ -3,7 +3,7 @@ package love.crysh.long2.binaries.binary1280;
 import java.util.Arrays;
 import java.util.Objects;
 
-import love.crysh.long2.Binary;
+import love.crysh.long2.util.interfaces.Binary;
 import love.crysh.long2.binaries.internal.UnsignedWords.Division;
 
 import static love.crysh.long2.binaries.binary1280.Binary1280Encoding.*;

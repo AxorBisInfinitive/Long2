@@ -2,7 +2,7 @@ package love.crysh.long2.binaries.internal;
 
 import java.util.Objects;
 
-import love.crysh.long2.Binary;
+import love.crysh.long2.util.interfaces.Binary;
 
 /** Exact numeric comparison across Binary implementations and formats. */
 public final class BinaryComparison {

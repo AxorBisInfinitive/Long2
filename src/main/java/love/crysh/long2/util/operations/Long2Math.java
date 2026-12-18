@@ -1,4 +1,4 @@
-package love.crysh.long2;
+package love.crysh.long2.util.operations;
 
 import java.util.Objects;
 
@@ -10,6 +10,12 @@ import love.crysh.long2.ints.Int1024;
 import love.crysh.long2.ints.Int128;
 import love.crysh.long2.ints.Int256;
 import love.crysh.long2.ints.Int512;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.BinaryMath;
+import love.crysh.long2.util.interfaces.ImmutableBinary;
+import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.IntMath;
+import love.crysh.long2.util.interfaces.MutableBinary;
 
 /**
  * 转发 {@link BinaryMath} 的数学函数及 {@link IntMath} 的 abs、max 和 min。

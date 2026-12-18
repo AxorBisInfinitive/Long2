@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.IntConsumer;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.Int;
 import love.crysh.long2.binaries.binary256.baseline.Binary256Baseline;
 
 /** 从原始位生成输入，不通过待验证的算术或转换路径生成用例。 */

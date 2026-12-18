@@ -19,7 +19,7 @@ class IntMathContractTest extends ProcessorTestSupport {
             "public static Target abs(Target value) { return value; }",
             "public static Target max(Target a, Target b) { return a; }",
             "public static Target min(Target a, Target b) { return a; }",
-            "public static Target ofFloor(love.crysh.long2.Binary<?> value) { return null; }",
+            "public static Target ofFloor(love.crysh.long2.util.interfaces.Binary<?> value) { return null; }",
             "public static Target ofFloor(double value) { return null; }"
     };
 
@@ -30,7 +30,7 @@ class IntMathContractTest extends ProcessorTestSupport {
                     Target absolute(Target value) { return Target.abs(value); }
                     Target larger(Target a, Target b) { return Target.max(a, b); }
                     Target smaller(Target a, Target b) { return Target.min(a, b); }
-                    Target binary(love.crysh.long2.Binary<?> value) { return Target.ofFloor(value); }
+                    Target binary(love.crysh.long2.util.interfaces.Binary<?> value) { return Target.ofFloor(value); }
                     Target primitive(double value) { return Target.ofFloor(value); }
                 }
                 """);
@@ -49,7 +49,7 @@ class IntMathContractTest extends ProcessorTestSupport {
         String declaration = declarations[index];
         declarations[index] = switch (variant) {
             case "instance" -> declaration.replace("public static", "public");
-            case "wrongReturn" -> declaration.replace("static Target ", "static love.crysh.long2.IntMath<?> ");
+            case "wrongReturn" -> declaration.replace("static Target ", "static love.crysh.long2.util.interfaces.IntMath<?> ");
             default -> "";
         };
         String source = fixture(String.join("\n", declarations));
@@ -75,21 +75,21 @@ class IntMathContractTest extends ProcessorTestSupport {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"love.crysh.long2.binaries.binary256.Binary256", "love.crysh.long2.Binary"})
+    @ValueSource(strings = {"love.crysh.long2.binaries.binary256.Binary256", "love.crysh.long2.util.interfaces.Binary"})
     void requiresTheWildcardBinarySourceParameter(String sourceType) throws IOException {
         String declarations = Arrays.stream(DECLARATIONS)
-                .map(declaration -> declaration.replace("love.crysh.long2.Binary<?> value", sourceType + " value"))
+                .map(declaration -> declaration.replace("love.crysh.long2.util.interfaces.Binary<?> value", sourceType + " value"))
                 .collect(java.util.stream.Collectors.joining("\n"));
         var result = compile(fixture(declarations));
         assertFalse(result.success(), result.messages());
-        assertTrue(result.messages().contains("ofFloor(love.crysh.long2.Binary<?>"), result.messages());
+        assertTrue(result.messages().contains("ofFloor(love.crysh.long2.util.interfaces.Binary<?>"), result.messages());
     }
 
     @Test
     void acceptsSameTypeCallsAndGenericCapability() throws IOException {
         assertCompiles("""
-                import love.crysh.long2.Int;
-                import love.crysh.long2.IntMath;
+                import love.crysh.long2.util.interfaces.Int;
+                import love.crysh.long2.util.interfaces.IntMath;
                 import love.crysh.long2.ints.Int128;
                 class Caller {
                     Int128 concrete(Int128 a, Int128 b, Int128 m) { return a.mod(m).multiplyMod(b, m); }
@@ -117,7 +117,7 @@ class IntMathContractTest extends ProcessorTestSupport {
     @ValueSource(strings = {"mod(m)", "multiplyMod(m, m)"})
     void coreIntDoesNotExposeModularArithmetic(String call) throws IOException {
         var result = compile("""
-                import love.crysh.long2.Int;
+                import love.crysh.long2.util.interfaces.Int;
                 class Caller {
                     <T extends Int<T>> T invalid(T a, T m) { return a.%s; }
                 }
@@ -128,7 +128,7 @@ class IntMathContractTest extends ProcessorTestSupport {
 
     private static String fixture(String declarations) {
         return """
-                class Target implements love.crysh.long2.IntMath<love.crysh.long2.ints.Int128> {
+                class Target implements love.crysh.long2.util.interfaces.IntMath<love.crysh.long2.ints.Int128> {
                     public love.crysh.long2.ints.Int128 mod(love.crysh.long2.ints.Int128 modulus) { return null; }
                     public love.crysh.long2.ints.Int128 multiplyMod(
                             love.crysh.long2.ints.Int128 other, love.crysh.long2.ints.Int128 modulus) { return null; }

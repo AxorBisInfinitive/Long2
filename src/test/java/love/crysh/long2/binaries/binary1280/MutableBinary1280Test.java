@@ -7,9 +7,9 @@ import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.Random;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.Int;
-import love.crysh.long2.Long2Math;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.operations.Long2Math;
 import love.crysh.long2.binaries.binary1280.Binary1280Reference.Dyadic;
 import org.junit.jupiter.api.Test;
 

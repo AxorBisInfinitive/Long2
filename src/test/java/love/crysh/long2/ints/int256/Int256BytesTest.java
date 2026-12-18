@@ -15,7 +15,7 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Int;
 import love.crysh.long2.ints.Int256;
 
 class Int256BytesTest {

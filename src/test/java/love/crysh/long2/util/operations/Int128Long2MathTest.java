@@ -1,4 +1,4 @@
-package love.crysh.long2;
+package love.crysh.long2.util.operations;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import love.crysh.long2.ints.Int128;
 import love.crysh.long2.ints.Int256;
+import love.crysh.long2.util.interfaces.Int;
 
 class Int128Long2MathTest {
     @Test

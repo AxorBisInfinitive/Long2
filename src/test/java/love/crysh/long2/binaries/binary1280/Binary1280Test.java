@@ -7,10 +7,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.Binary.Comparison;
-import love.crysh.long2.BinaryMath;
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.Binary.Comparison;
+import love.crysh.long2.util.interfaces.BinaryMath;
+import love.crysh.long2.util.interfaces.Int;
 import love.crysh.long2.binaries.binary256.Binary256;
 import love.crysh.long2.binaries.binary640.Binary640;
 import love.crysh.long2.ints.Int1024;

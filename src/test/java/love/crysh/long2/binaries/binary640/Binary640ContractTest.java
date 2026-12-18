@@ -10,8 +10,8 @@ import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.Test;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.Int;
 
 class Binary640ContractTest {
     @Test

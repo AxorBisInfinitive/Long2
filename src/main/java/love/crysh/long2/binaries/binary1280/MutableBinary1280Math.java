@@ -2,8 +2,8 @@ package love.crysh.long2.binaries.binary1280;
 
 import java.util.Arrays;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.Int;
 
 import static love.crysh.long2.binaries.binary1280.Binary1280Encoding.*;
 

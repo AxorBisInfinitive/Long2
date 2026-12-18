@@ -1,6 +1,6 @@
 package love.crysh.long2.ints;
 
-import love.crysh.long2.Binary;
+import love.crysh.long2.util.interfaces.Binary;
 
 /** 固定补码和无符号幅值均按低组在前存放，方法不裁剪高零组；原地方法仅接受调用方独占的数组。 */
 final class IntWords {

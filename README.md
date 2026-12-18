@@ -9,7 +9,7 @@
 
 ```java
 import love.crysh.long2.ints.Int256;
-import love.crysh.long2.Long2Math;
+import love.crysh.long2.util.operations.Long2Math;
 
 Int256 a = Int256.of(1234);
 Int256 b = Int256.of(5678);
@@ -21,7 +21,7 @@ Int256 max = Long2Math.max(a, b);
 
 ## 功能
 
-基于软件实现数值类型，包括不可变的 [Int](src/main/java/love/crysh/long2/Int.java) 与 [ImmutableBinary](src/main/java/love/crysh/long2/ImmutableBinary.java)，以及支持可变操作的 [MutableBinary](src/main/java/love/crysh/long2/MutableBinary.java)。
+基于软件实现数值类型，包括不可变的 [Int](src/main/java/love/crysh/long2/util/interfaces/Int.java) 与 [ImmutableBinary](src/main/java/love/crysh/long2/util/interfaces/ImmutableBinary.java)，以及支持可变操作的 [MutableBinary](src/main/java/love/crysh/long2/util/interfaces/MutableBinary.java)。
 
 实现类实现了这些接口，详见：
 
@@ -31,8 +31,8 @@ Int256 max = Long2Math.max(a, b);
 
 **其他功能**：
 
-- [Long2Math](src/main/java/love/crysh/long2/Long2Math.java): 提供了具有多个重载的数学包装方法。
-- [Long2Random](src/main/java/love/crysh/long2/Long2Random.java): 提供了 `Binary` 数值或二进制位的伪随机数生成器。
+- [Long2Math](src/main/java/love/crysh/long2/util/operations/Long2Math.java): 提供了具有多个重载的数学包装方法。
+- [Long2Random](src/main/java/love/crysh/long2/util/operations/Long2Random.java): 提供了 `Binary` 数值或二进制位的伪随机数生成器。
 
 ## 测试
 

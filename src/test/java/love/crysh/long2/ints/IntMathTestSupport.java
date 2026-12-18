@@ -16,8 +16,8 @@ import java.util.function.IntToLongFunction;
 
 import org.junit.jupiter.api.Test;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.Int;
 import love.crysh.long2.binaries.binary1280.Binary1280;
 import love.crysh.long2.binaries.binary256.Binary256;
 import love.crysh.long2.binaries.binary640.Binary640;

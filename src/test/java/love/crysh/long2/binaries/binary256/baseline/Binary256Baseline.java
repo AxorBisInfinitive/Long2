@@ -2,8 +2,8 @@ package love.crysh.long2.binaries.binary256.baseline;
 
 import java.util.Objects;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.Int;
 import love.crysh.long2.binaries.internal.BinaryComparison;
 
 /**

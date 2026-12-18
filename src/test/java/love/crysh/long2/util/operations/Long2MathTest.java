@@ -1,4 +1,4 @@
-package love.crysh.long2;
+package love.crysh.long2.util.operations;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,6 +20,10 @@ import love.crysh.long2.binaries.binary256.baseline.Binary256Baseline;
 import love.crysh.long2.ints.Int1024;
 import love.crysh.long2.ints.Int256;
 import love.crysh.long2.ints.Int512;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.ImmutableBinary;
+import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.MutableBinary;
 
 class Long2MathTest {
     @Test

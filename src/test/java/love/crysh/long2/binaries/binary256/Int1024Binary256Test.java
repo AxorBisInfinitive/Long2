@@ -9,7 +9,7 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Int;
 import love.crysh.long2.ints.Int1024;
 
 class Int1024Binary256Test {

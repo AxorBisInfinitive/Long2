@@ -2,9 +2,9 @@ package love.crysh.long2.ints;
 
 import java.util.Objects;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.Int;
-import love.crysh.long2.IntMath;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.IntMath;
 
 /**
  * 位宽为 512-bit 的 {@link Int} 实现，以八个 long 保存完整位模式。

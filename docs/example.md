@@ -41,9 +41,9 @@ MutableBinary1280 mutableFused =
 ## 通过接口保留可变性类别
 
 ```java
-import love.crysh.long2.ImmutableBinary;
-import love.crysh.long2.Long2Math;
-import love.crysh.long2.MutableBinary;
+import love.crysh.long2.util.interfaces.ImmutableBinary;
+import love.crysh.long2.util.operations.Long2Math;
+import love.crysh.long2.util.interfaces.MutableBinary;
 import love.crysh.long2.binaries.binary1280.Binary1280;
 import love.crysh.long2.binaries.binary1280.MutableBinary1280;
 
@@ -64,7 +64,7 @@ MutableBinary<?> mutableRoot = Long2Math.sqrt(mutable);
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 
-import love.crysh.long2.Long2Random;
+import love.crysh.long2.util.operations.Long2Random;
 import love.crysh.long2.binaries.binary1280.Binary1280;
 import love.crysh.long2.binaries.binary1280.MutableBinary1280;
 

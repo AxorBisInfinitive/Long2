@@ -2,7 +2,7 @@ package love.crysh.long2.ints;
 
 import java.util.Objects;
 
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Int;
 import love.crysh.long2.binaries.internal.UnsignedWords;
 
 final class IntModular {

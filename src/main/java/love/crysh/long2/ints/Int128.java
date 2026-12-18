@@ -2,9 +2,9 @@ package love.crysh.long2.ints;
 
 import java.util.Objects;
 
-import love.crysh.long2.Binary;
-import love.crysh.long2.Int;
-import love.crysh.long2.IntMath;
+import love.crysh.long2.util.interfaces.Binary;
+import love.crysh.long2.util.interfaces.Int;
+import love.crysh.long2.util.interfaces.IntMath;
 
 /** 位宽为 128-bit 的不可变有符号补码整数，以两个 long 保存完整位模式。 */
 public final class Int128 implements Int<Int128>, IntMath<Int128> {

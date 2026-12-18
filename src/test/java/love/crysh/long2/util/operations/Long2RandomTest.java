@@ -1,4 +1,4 @@
-package love.crysh.long2;
+package love.crysh.long2.util.operations;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,6 +18,7 @@ import love.crysh.long2.binaries.binary1280.Binary1280;
 import love.crysh.long2.binaries.binary1280.MutableBinary1280;
 import love.crysh.long2.binaries.binary256.Binary256;
 import love.crysh.long2.binaries.binary640.Binary640;
+import love.crysh.long2.util.interfaces.Binary;
 
 class Long2RandomTest {
     @Test

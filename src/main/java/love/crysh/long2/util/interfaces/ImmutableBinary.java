@@ -1,4 +1,4 @@
-package love.crysh.long2;
+package love.crysh.long2.util.interfaces;
 
 import love.crysh.long2.util.annotations.RequiredStaticField;
 

@@ -11,7 +11,7 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
-import love.crysh.long2.Binary;
+import love.crysh.long2.util.interfaces.Binary;
 
 class Binary256UlpTest {
     private static Binary256 exactPower(int exponent) {

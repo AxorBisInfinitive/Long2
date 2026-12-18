@@ -1,6 +1,6 @@
 package love.crysh.long2.ints.int256;
 
-import love.crysh.long2.Binary;
+import love.crysh.long2.util.interfaces.Binary;
 import love.crysh.long2.ints.Int256;
 import love.crysh.long2.ints.IntMathTestSupport;
 

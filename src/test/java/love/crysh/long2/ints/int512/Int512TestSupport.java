@@ -7,7 +7,7 @@ import java.lang.reflect.Proxy;
 import java.math.BigInteger;
 import java.util.Random;
 
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Int;
 import love.crysh.long2.ints.Int512;
 
 final class Int512TestSupport {

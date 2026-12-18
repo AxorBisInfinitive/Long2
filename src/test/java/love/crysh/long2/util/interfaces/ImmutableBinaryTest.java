@@ -1,4 +1,4 @@
-package love.crysh.long2;
+package love.crysh.long2.util.interfaces;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;

@@ -6,7 +6,7 @@ import java.lang.reflect.Proxy;
 import java.math.BigInteger;
 import java.util.Random;
 
-import love.crysh.long2.Binary;
+import love.crysh.long2.util.interfaces.Binary;
 
 final class Binary640TestSupport {
     static final BigInteger ONE = BigInteger.ONE;

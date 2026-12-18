@@ -12,7 +12,7 @@ import java.util.function.IntConsumer;
 
 import org.junit.jupiter.api.Test;
 
-import love.crysh.long2.Int;
+import love.crysh.long2.util.interfaces.Int;
 
 class Binary256IntegerConversionTest {
     private static final BigInteger ONE = BigInteger.ONE;
