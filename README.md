@@ -29,7 +29,10 @@ Int256 max = Long2Math.max(a, b);
 - [Binary256](src/main/java/love/crysh/long2/binaries/binary256/Binary256.java) / [Binary640](src/main/java/love/crysh/long2/binaries/binary640/Binary640.java) / [Binary1280](src/main/java/love/crysh/long2/binaries/binary1280/Binary1280.java)
 - [MutableBinary1280](src/main/java/love/crysh/long2/binaries/binary1280/MutableBinary1280.java)
 
-同时，在 [Long2Math](src/main/java/love/crysh/long2/Long2Math.java) 中，Long2 也实现了多个便捷的重载方法。
+**其他功能**：
+
+- [Long2Math](src/main/java/love/crysh/long2/Long2Math.java): 提供了具有多个重载的数学包装方法。
+- [Long2Random](src/main/java/love/crysh/long2/Long2Random.java): 提供了 `Binary` 数值或二进制位的伪随机数生成器。
 
 ## 测试
 
