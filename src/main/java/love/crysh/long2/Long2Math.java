@@ -21,8 +21,8 @@ import love.crysh.long2.ints.Int512;
  * 所有重载的引用参数为 null 时抛出 {@link NullPointerException}。
  * 接口类型重载在操作数类型不受支持或不一致时抛出 {@link IllegalArgumentException}。
  */
-public final class MathCore {
-    private MathCore() {
+public final class Long2Math {
+    private Long2Math() {
     }
 
     public static Binary256 sqrt(Binary256 value) {

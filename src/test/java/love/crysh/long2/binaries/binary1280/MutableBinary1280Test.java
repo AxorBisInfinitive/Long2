@@ -9,7 +9,7 @@ import java.util.Random;
 
 import love.crysh.long2.Binary;
 import love.crysh.long2.Int;
-import love.crysh.long2.MathCore;
+import love.crysh.long2.Long2Math;
 import love.crysh.long2.binaries.binary1280.Binary1280Reference.Dyadic;
 import org.junit.jupiter.api.Test;
 
@@ -300,7 +300,7 @@ class MutableBinary1280Test {
             assertArrayEquals(Binary1280.scalb(a, i - 12).toBytes(), scale.toBytes(), "scalb " + i);
 
             assertArrayEquals(a.negate().toBytes(), MutableBinary1280.of(a.toBytes()).negate().toBytes());
-            assertArrayEquals(Binary1280.abs(a).toBytes(), MathCore.abs(MutableBinary1280.of(a.toBytes())).toBytes());
+            assertArrayEquals(Binary1280.abs(a).toBytes(), Long2Math.abs(MutableBinary1280.of(a.toBytes())).toBytes());
         }
         for (int aliases = 0; aliases < 4; aliases++) {
             Binary1280 a = Binary1280.of(3), b = Binary1280.of(-4);
@@ -386,22 +386,22 @@ class MutableBinary1280Test {
     }
 
     @Test
-    void mathCoreDispatchesMutableOperandsWithoutMixingImplementations() {
+    void long2MathDispatchesMutableOperandsWithoutMixingImplementations() {
         MutableBinary1280 a = MutableBinary1280.of(5);
         MutableBinary1280 b = MutableBinary1280.of(2);
-        assertInstanceOf(MutableBinary1280.class, MathCore.ieeeRemainder(a, b));
+        assertInstanceOf(MutableBinary1280.class, Long2Math.ieeeRemainder(a, b));
         assertArrayEquals(Binary1280.ieeeRemainder(Binary1280.of(5), Binary1280.of(2)).toBytes(),
-                MathCore.ieeeRemainder(a, b).toBytes());
+                Long2Math.ieeeRemainder(a, b).toBytes());
         Binary<?> left = a, right = b;
-        assertEquals(MathCore.sqrt(a), MathCore.sqrt(left));
-        assertEquals(MathCore.abs(a), MathCore.abs(left));
-        assertEquals(MathCore.scalb(a, 10), MathCore.scalb(left, 10));
-        assertEquals(MathCore.ieeeRemainder(a, b), MathCore.ieeeRemainder(left, right));
-        assertEquals(MathCore.fma(a, b, a), MathCore.fma(left, right, left));
-        assertThrows(IllegalArgumentException.class, () -> MathCore.fma(
+        assertEquals(Long2Math.sqrt(a), Long2Math.sqrt(left));
+        assertEquals(Long2Math.abs(a), Long2Math.abs(left));
+        assertEquals(Long2Math.scalb(a, 10), Long2Math.scalb(left, 10));
+        assertEquals(Long2Math.ieeeRemainder(a, b), Long2Math.ieeeRemainder(left, right));
+        assertEquals(Long2Math.fma(a, b, a), Long2Math.fma(left, right, left));
+        assertThrows(IllegalArgumentException.class, () -> Long2Math.fma(
                 a, b, Binary1280.of(1)));
         assertThrows(IllegalArgumentException.class,
-                () -> MathCore.ieeeRemainder(a, Binary1280.of(2)));
+                () -> Long2Math.ieeeRemainder(a, Binary1280.of(2)));
     }
 
     @Test

@@ -42,7 +42,7 @@ MutableBinary1280 mutableFused =
 
 ```java
 import love.crysh.long2.ImmutableBinary;
-import love.crysh.long2.MathCore;
+import love.crysh.long2.Long2Math;
 import love.crysh.long2.MutableBinary;
 import love.crysh.long2.binaries.binary1280.Binary1280;
 import love.crysh.long2.binaries.binary1280.MutableBinary1280;
@@ -54,8 +54,8 @@ ImmutableBinary<?> immutableSum = immutable.add(mutable);
 MutableBinary<?> mutableSum = mutable.add(immutable);
 ImmutableBinary<?> snapshot = mutable.toImmutable();
 
-ImmutableBinary<?> immutableRoot = MathCore.sqrt(immutable);
-MutableBinary<?> mutableRoot = MathCore.sqrt(mutable);
+ImmutableBinary<?> immutableRoot = Long2Math.sqrt(immutable);
+MutableBinary<?> mutableRoot = Long2Math.sqrt(mutable);
 ```
 
 ## 生成随机 Binary

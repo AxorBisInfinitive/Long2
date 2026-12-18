@@ -9,12 +9,12 @@
 
 ```java
 import love.crysh.long2.ints.Int256;
-import love.crysh.long2.MathCore;
+import love.crysh.long2.Long2Math;
 
 Int256 a = Int256.of(1234);
 Int256 b = Int256.of(5678);
 Int256 result = a.multiply(b);
-Int256 max = MathCore.max(a, b);
+Int256 max = Long2Math.max(a, b);
 ```
 
 更多请见 [用法示例](docs/example.md)。
@@ -29,7 +29,7 @@ Int256 max = MathCore.max(a, b);
 - [Binary256](src/main/java/love/crysh/long2/binaries/binary256/Binary256.java) / [Binary640](src/main/java/love/crysh/long2/binaries/binary640/Binary640.java) / [Binary1280](src/main/java/love/crysh/long2/binaries/binary1280/Binary1280.java)
 - [MutableBinary1280](src/main/java/love/crysh/long2/binaries/binary1280/MutableBinary1280.java)
 
-同时，在 [MathCore](src/main/java/love/crysh/long2/MathCore.java) 中，Long2 也实现了多个便捷的重载方法。
+同时，在 [Long2Math](src/main/java/love/crysh/long2/Long2Math.java) 中，Long2 也实现了多个便捷的重载方法。
 
 ## 测试
 
