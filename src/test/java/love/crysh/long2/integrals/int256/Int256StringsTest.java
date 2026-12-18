@@ -30,7 +30,7 @@ public class Int256StringsTest {
                 "-9223372036854775808",
                 Int256.of(Long.MIN_VALUE).toString());
 
-        // 跨越 64-bit 边界
+        // 跨越 64 位边界。
         assertEquals(
                 "18446744073709551616",
                 Int256.of(0L, 0L, 1L, 0L).toString());
@@ -39,7 +39,7 @@ public class Int256StringsTest {
                 "340282366920938463463374607431768211456",
                 Int256.of(0L, 1L, 0L, 0L).toString());
 
-        // 256-bit 极值
+        // 256 位极值。
         assertEquals(
                 "57896044618658097711785492504343953926634992332820282019728792003956564819967",
                 Int256.MAX_VALUE.toString());
@@ -74,12 +74,12 @@ public class Int256StringsTest {
         assertEquals(Int256.of(Long.MIN_VALUE),
                 Int256.parseInt("-9223372036854775808"));
 
-        // 跨越 64-bit 边界
+        // 跨越 64 位边界。
         assertEquals(
                 Int256.of(0L, 0L, 1L, 0L),
                 Int256.parseInt("18446744073709551616"));
 
-        // 256-bit 极值
+        // 256 位极值。
         assertEquals(
                 Int256.MAX_VALUE,
                 Int256.parseInt(
@@ -97,7 +97,7 @@ public class Int256StringsTest {
         BigInteger pow255 = one.shiftLeft(255);
         BigInteger pow256 = one.shiftLeft(256);
 
-        // 有符号 256-bit 边界
+        // 有符号 256 位边界。
         assertEquals(
                 Int256.MAX_VALUE,
                 Int256.parseInt(pow255.subtract(one).toString()));
@@ -177,7 +177,7 @@ public class Int256StringsTest {
         BigInteger modulus = BigInteger.ONE.shiftLeft(256);
         BigInteger mask = modulus.subtract(BigInteger.ONE);
 
-        // 随机 256-bit 有符号整数
+        // 随机有符号 256 位整数。
         for (int i = 0; i < 10000; i++) {
             Int256 value = Int256.of(
                     random.nextLong(),
@@ -207,7 +207,7 @@ public class Int256StringsTest {
                     expected);
         }
 
-        // 随机超宽十进制输入，验证 256-bit 回绕
+        // 随机超宽十进制输入，验证 256 位回绕。
         for (int i = 0; i < 1000; i++) {
             BigInteger value = new BigInteger(512, random);
 

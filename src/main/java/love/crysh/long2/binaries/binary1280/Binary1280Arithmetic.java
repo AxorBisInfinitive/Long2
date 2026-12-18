@@ -887,7 +887,7 @@ final class Binary1280Arithmetic {
                 : magnitudeRange((MutableBinary1280) value, value.getSignificandLong(0), first);
     }
 
-    /** A null result means the original addend is unchanged. */
+    /** 返回 {@code null} 表示原加数未改变。 */
     private static Binary1280 finishFma(Product product, long pe, boolean negative,
             long[] cm, long cq, boolean cNegative) {
         long ce = exponent(cm, cq);

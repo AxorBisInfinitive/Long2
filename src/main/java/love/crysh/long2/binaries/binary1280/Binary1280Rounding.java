@@ -128,16 +128,16 @@ final class Binary1280Rounding {
         return raw(kept);
     }
 
-    /** Decimal endpoint rounding can write the encoding without constructing a floating value. */
+    /** 十进制区间端点舍入时可直接写入编码，无须构造浮点数实例。 */
     static void roundDyadicInto(long[] magnitude, long scale, long[] out) {
         roundDyadicInto(false, magnitude, 0, magnitude.length, scale, 0, out, 0);
     }
 
     /**
-     * Rounds into twenty words and returns the encoding kind. The ranges must be disjoint
-     * or start at exactly the same position.
-     * Kind is zero, {@code EXPONENT_MASK} for infinity, or one for finite nonzero.
-     * A nonzero tail direction changes only an exact midpoint; the caller rules out any other crossing.
+     * 将舍入结果写入二十个分组，并返回编码类别。源区间和目标区间必须互不重叠，
+     * 或从完全相同的位置开始。
+     * 返回零表示零，{@code EXPONENT_MASK} 表示无穷，一表示有限非零数。
+     * 非零的尾项方向只影响恰好位于中点的结果；调用方须保证其他值不会因尾项跨过舍入边界。
      */
     static int roundDyadicInto(boolean negative, long[] words, int source, int sourceLength,
             long scale, int tailDirection, long[] out, int destination) {
@@ -211,7 +211,7 @@ final class Binary1280Rounding {
                 && (words[offset + whole] & ((1L << bits) - 1)) != 0;
     }
 
-    /** Replaces twenty kept words with the raw encoding and reports zero, infinity, or finite nonzero. */
+    /** 将二十个保留分组原地替换为原始编码，并返回零、无穷或有限非零数对应的类别。 */
     static int packRoundedInto(boolean negative, long[] kept, int offset, long quantum, boolean increment) {
         int top = offset + WORDS - 1;
         if (increment) {

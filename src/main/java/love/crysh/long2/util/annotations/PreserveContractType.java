@@ -6,9 +6,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Preserves the annotated parameter's complete type tree in a required static
- * method contract instead of substituting the contract interface with the
- * implementation type.
+ * 在必需静态方法的契约中保留带有此注解的参数的完整类型树，
+ * 不将其中的契约接口替换为实现类型。
  */
 @Target(ElementType.PARAMETER)
 @Retention(RetentionPolicy.CLASS)

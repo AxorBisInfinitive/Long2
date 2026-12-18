@@ -37,7 +37,7 @@ public class Int256Base3Test {
         assertEquals(Int256.ZERO, Int256.of(0.5));
         assertEquals(Int256.ZERO, Int256.of(-0.5));
 
-        // subnormal 和极小有限值
+        // 次正规数和极小的有限值。
         assertEquals(Int256.ZERO, Int256.of(Double.MIN_VALUE));
         assertEquals(Int256.ZERO, Int256.of(-Double.MIN_VALUE));
         assertEquals(Int256.ZERO, Int256.of(Double.MIN_NORMAL));
@@ -46,10 +46,10 @@ public class Int256Base3Test {
 
     @Test
     void testDoubleSpecialValues() {
-        // NaN -> ZERO
+        // NaN 转为零。
         assertEquals(Int256.ZERO, Int256.of(Double.NaN));
 
-        // 正负 NaN 及不同 payload
+        // 正负 NaN 及不同载荷。
         assertEquals(Int256.ZERO, Int256.of(
                 Double.longBitsToDouble(0x7ff0000000000001L)));
 
@@ -59,7 +59,7 @@ public class Int256Base3Test {
         assertEquals(Int256.ZERO, Int256.of(
                 Double.longBitsToDouble(0xfff8000000000001L)));
 
-        // Infinity -> 对应极值
+        // 正负无穷分别钳制到对应的极值。
         assertEquals(Int256.MAX_VALUE,
                 Int256.of(Double.POSITIVE_INFINITY));
 
@@ -93,7 +93,7 @@ public class Int256Base3Test {
                 Int256.of(-1L),
                 Int256.of(Math.nextDown(-1.0)));
 
-        // 53-bit 有效精度边界
+        // 53 位有效精度边界。
         assertEquals(
                 Int256.of(9007199254740991L),
                 Int256.of(9007199254740991.0));
@@ -119,7 +119,7 @@ public class Int256Base3Test {
                 Int256.of(0L, 0L, 0L, Long.MIN_VALUE),
                 Int256.of((double) Long.MAX_VALUE));
 
-        // 跨 64-bit 边界
+        // 跨 64 位边界。
         assertEquals(
                 Int256.of(0L, 0L, 1L, 0L),
                 Int256.of(Math.scalb(1.0, 64)));
@@ -132,7 +132,7 @@ public class Int256Base3Test {
                 Int256.of(1L, 0L, 0L, 0L),
                 Int256.of(Math.scalb(1.0, 192)));
 
-        // 指数和 significand 共同决定多个 bit
+        // 指数和有效数字共同决定多个二进制位。
         double mixed = Double.longBitsToDouble(
                 ((long) (1023 + 254) << 52) | 1L);
 
@@ -188,7 +188,7 @@ public class Int256Base3Test {
             assertDoubleConversion(value);
         }
 
-        // 穷举全部有限 exponent 编码
+        // 穷举有限值的所有指数字段编码。
         long[] fractions = {
                 0L,
                 1L,

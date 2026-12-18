@@ -309,7 +309,7 @@ final class Binary640Decimal {
         while (length != 0) {
             long remainder = 0;
             for (int i = length - 1; i >= 0; i--) {
-                // remainder < 10^9，拼接 32 位后仍在有符号 long 的正数范围内。
+                // 余数小于 10^9；拼接一个 32 位分组后仍处于正 long 的表示范围内。
                 long pair = (remainder << 32) | (work[i] >>> 32);
                 long high = pair / 1_000_000_000;
                 remainder = pair % 1_000_000_000;
@@ -384,7 +384,8 @@ final class Binary640Decimal {
     }
 
     /**
-     * Dragon 式区间生成。r/s 为当前归一化数值，lower/s、upper/s 为两侧中点距离。
+     * Dragon 算法的区间生成过程。{@code r/s} 表示当前归一化数值，{@code lower/s} 和
+     * {@code upper/s} 分别表示其到下侧和上侧舍入中点的距离。
      * 用 4M 和 q-2 的共同位权表示边界，正常二次幂在最小正常数之外的下侧间距减半。
      * 最大有限值的上侧使用虚拟后继 2^(emax+1)，恰好覆盖舍入到无穷的边界。
      */

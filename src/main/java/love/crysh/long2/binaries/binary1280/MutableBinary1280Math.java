@@ -7,7 +7,7 @@ import love.crysh.long2.util.interfaces.Integral;
 
 import static love.crysh.long2.binaries.binary1280.Binary1280Encoding.*;
 
-/** Converts primitive and external values into the mutable format. */
+/** 将基本类型的数值及其他数值实现转换为可变浮点格式。 */
 final class MutableBinary1280Math {
     private static final int A = 0, OUT = WORDS, BASIC = 2 * WORDS;
 

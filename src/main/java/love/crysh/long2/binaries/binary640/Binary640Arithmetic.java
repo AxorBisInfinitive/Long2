@@ -360,8 +360,8 @@ final class Binary640Arithmetic {
     }
 
     /**
-     * 完整写入 product[0..9]，返回第 10 列的输入进位 C10，范围为 0..18。
-     * 列和包含本列低半积与前一列高半积，溢出次数不是单 bit。
+     * 完整写入 {@code product[0..9]}，返回第 10 列的输入进位 {@code C10}，范围为 0 至 18。
+     * 列和包含本列低半积与前一列高半积，溢出次数不局限于一次。
      */
     private static long multiplyLowColumns(Binary640 a, long atop, Binary640 b, long btop, long[] product) {
         long a0 = a.getRawLong(9);
@@ -1255,11 +1255,11 @@ final class Binary640Arithmetic {
                 remainder = UnsignedWords.remainder(numerator, bm, quotientLow);
                 odd = nearest && (quotientLow[0] & 1) != 0;
             } else if (nearest) {
-                // The divisor has at most 615 trailing zeros, all covered by the numerator shift.
+                // 除数末尾至多有 615 个零位，分子的左移距离足以抵消这些零位。
                 int zeros = trailingZeros(bm);
                 long[] modulus = removeLowZeros(bm, zeros);
                 long[] reduced = modularRemainder(am, difference - zeros, modulus);
-                // The shifted numerator is even and the reduced divisor is odd.
+                // 移位后的分子是偶数，去掉末尾零位后的除数是奇数。
                 odd = UnsignedWords.bit(reduced, 0);
                 remainder = UnsignedWords.left(reduced, zeros);
             } else {
@@ -1293,7 +1293,7 @@ final class Binary640Arithmetic {
         return UnsignedWords.remainder(UnsignedWords.multiply(magnitude, power), modulus);
     }
 
-    /** The exponent is nonnegative. Seed with the largest prefix known to give 2^prefix < modulus. */
+    /** 指数非负；用已知满足 {@code 2^prefix < modulus} 的最大指数前缀初始化。 */
     private static long[] prefixPowerOfTwoMod(long exponent, long[] modulus) {
         int bits = UnsignedWords.bitLength(modulus);
         if (bits == 1) {
@@ -1318,7 +1318,7 @@ final class Binary640Arithmetic {
         return result;
     }
 
-    /** Both operands are finite and nonzero. Compare 2*|a| with |b| without rounding or arrays. */
+    /** 两个操作数均为有限非零数；不舍入、不分配数组，直接比较 {@code 2*|a|} 和 {@code |b|}。 */
     private static boolean atMostHalf(Binary640 a, Binary640 b) {
         long atop = a.getSignificandLong(0), btop = b.getSignificandLong(0);
         int al = finiteLength(a, atop), bl = finiteLength(b, btop);

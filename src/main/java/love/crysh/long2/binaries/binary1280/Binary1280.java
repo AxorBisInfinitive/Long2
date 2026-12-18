@@ -82,7 +82,7 @@ public final class Binary1280 implements ImmutableBinary<Binary1280>, BinaryMath
         this.l19 = l19;
     }
 
-    /** 按大端序恢复原始编码，保留 NaN 的符号、payload 和 signaling 位。 */
+    /** 按大端序恢复原始编码，保留 NaN 的符号、载荷和信号位。 */
     static Binary1280 fromRawBits(long l0, long l1, long l2, long l3, long l4,
             long l5, long l6, long l7, long l8, long l9,
             long l10, long l11, long l12, long l13, long l14,
@@ -198,7 +198,7 @@ public final class Binary1280 implements ImmutableBinary<Binary1280>, BinaryMath
             return infinity(negative);
         }
         long upperLength = length + 1L;
-        // 上界可能比真实幅值多一位，保留 1255 位才能保证 sticky 严格低于 guard。
+        // 上界可能比真实幅值多一位，须保留 1255 位，确保粘滞位严格低于保护位。
         long dropped = Math.max(upperLength - (PRECISION + 3), 0);
         int groups = value.format().bitWidth() / 64;
         int needed = (int) ((upperLength + 63) / 64);

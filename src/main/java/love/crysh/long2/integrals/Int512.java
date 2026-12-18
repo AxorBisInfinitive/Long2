@@ -7,7 +7,7 @@ import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.util.interfaces.IntegralMath;
 
 /**
- * 位宽为 512-bit 的 {@link Integral} 实现，以八个 long 保存完整位模式。
+ * 位宽为 512 位的 {@link Integral} 实现，以八个 long 保存完整位模式。
  * {@code l0} 为最高组，包含符号位；{@code l7} 为最低组。
  */
 public final class Int512 implements Integral<Int512>, IntegralMath<Int512> {

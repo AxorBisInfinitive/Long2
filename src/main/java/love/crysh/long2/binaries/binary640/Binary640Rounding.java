@@ -158,7 +158,7 @@ final class Binary640Rounding {
     }
 
     /**
-     * product 是至少十组的独占完整乘积。先读取全部舍入信息，再整理低十组。
+     * {@code product} 是至少十组的独占完整乘积。先读取全部舍入信息，再整理低十组。
      * 正常结果已知保留 616 位；低端结果在 QMIN 位权上的整数直接对应零、次正规或最低正常数编码。
      * 高组不再参与结果编码，无须清零或重新扫描位长。
      */
@@ -196,7 +196,7 @@ final class Binary640Rounding {
             }
         }
         if (lowRange) {
-            // 舍入整数至多为 2^616，该端点直接编码为第二个正常 binade 的起点。
+            // 舍入整数至多为 2^616；这个端点直接编码为正常数中第二个指数区间的起点。
             product[9] |= negative ? Long.MIN_VALUE : 0;
             return raw(product);
         }

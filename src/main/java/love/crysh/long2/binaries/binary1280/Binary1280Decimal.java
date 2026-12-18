@@ -418,7 +418,7 @@ final class Binary1280Decimal {
         return new Dyadic(trim(words), encoded == 0 ? QMIN : encoded - (long) BIAS - FRACTION_BITS);
     }
 
-    /** The predecessor of a normal power of two above MIN_NORMAL is only half an ulp away. */
+    /** 大于 {@code MIN_NORMAL} 的二次幂与其前驱仅相距半个末位单位。 */
     private static Boundary roundingBoundary(Dyadic value, boolean upper) {
         long[] magnitude = value.magnitude();
         boolean even = !bit(magnitude, 0);

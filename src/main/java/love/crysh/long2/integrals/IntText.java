@@ -59,7 +59,7 @@ final class IntText {
         return words;
     }
 
-    /** 消耗调用方独占的非负幅值数组，保留数组长度；零忽略 negative 并输出 "0"。 */
+    /** 消耗调用方独占的非负幅值数组，保留数组长度；数值为零时忽略 {@code negative} 并输出 "0"。 */
     static String toDecimal(long[] magnitude, boolean negative) {
         int length = IntWords.bitLength(magnitude);
         if (length == 0) {
@@ -74,7 +74,7 @@ final class IntText {
             long remainder = 0;
             remaining = 0;
             for (int index = magnitude.length - 1; index >= 0; index--) {
-                // remainder 小于 10^9，拼接 32 位后仍可使用有符号 long 除法。
+                // 余数小于 10^9；拼接一个 32 位分组后仍可使用有符号 long 除法。
                 long pair = (remainder << 32) | (magnitude[index] >>> 32);
                 long high = pair / 1_000_000_000;
                 remainder = pair % 1_000_000_000;

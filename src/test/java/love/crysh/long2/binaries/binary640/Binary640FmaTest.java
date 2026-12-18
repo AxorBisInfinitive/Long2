@@ -45,7 +45,7 @@ class Binary640FmaTest {
         Binary640 a = Binary640.of(-1.5);
         Binary640 b = Binary640.of(1.5);
         Binary640 c = Binary640.ONE;
-        // The product exponent is one above the sum of operand exponents.
+        // 乘积的指数比两个操作数的指数之和大一。
         assertRaw(c.nextDown(), Binary640.fma(a, Binary640.scalb(b, -618), c));
         assertRaw(c, Binary640.fma(a, Binary640.scalb(b, -619), c));
         assertRaw(c, Binary640.fma(a, Binary640.scalb(b, -620), c));
@@ -53,7 +53,7 @@ class Binary640FmaTest {
 
     @Test
     void alignsLowZeroGroupProductsAtTheirAdjustedScale() {
-        // Mixed and dense products have the same leading exponent but different low word positions.
+        // 混合输入和稠密输入所得乘积的最高位指数相同，但最低分组的位置不同。
         Binary640 shortValue = Binary640.of(1.5);
         Binary640 denseValue = Binary640.ONE.nextUp();
         for (Binary640 a : new Binary640[] {shortValue, denseValue}) {

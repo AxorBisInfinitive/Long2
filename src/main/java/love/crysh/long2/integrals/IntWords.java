@@ -86,8 +86,8 @@ final class IntWords {
 
     /**
      * 从只读的完整整数幅值直接舍入为 binary32 或 binary64 编码，零始终返回正零。
-     * precision、bias 和 exponentBits 分别使用对应目标格式的参数。
-     * sticky 覆盖全部舍弃分组，不经过其他浮点格式。
+     * {@code precision}、{@code bias} 和 {@code exponentBits} 分别表示对应目标格式的参数。
+     * 粘滞位汇总所有舍弃分组的信息，转换不经过其他浮点格式。
      */
     static long primitiveBits(long[] magnitude, boolean negative, int precision, int bias, int exponentBits) {
         int length = bitLength(magnitude);

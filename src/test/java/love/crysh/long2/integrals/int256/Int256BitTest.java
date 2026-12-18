@@ -94,7 +94,7 @@ public class Int256BitTest {
 
     @Test
     void testMinecraftCoordinateShifts() {
-        // 正坐标：Block -> Chunk / Section -> Region
+        // 正坐标：从方块坐标转为区块或区段坐标，再转为区域坐标。
         Int256 block = Int256.of(8193L);
         Int256 chunk = Int256.of(512L);
         Int256 region = Int256.of(16L);
@@ -103,7 +103,7 @@ public class Int256BitTest {
         assertEquals(region, chunk.shift(-5));
         assertEquals(region, block.shift(-9));
 
-        // 反向转换：Region -> Chunk -> Block
+        // 反向转换：从区域坐标转为区块坐标，再转为方块坐标。
         assertEquals(Int256.of(8192L), chunk.shift(4));
         assertEquals(chunk, region.shift(5));
         assertEquals(Int256.of(8192L), region.shift(9));
@@ -128,7 +128,7 @@ public class Int256BitTest {
         assertEquals(Int256.of(-512L),
                 Int256.of(-1L).shift(-9).shift(9));
 
-        // 跨 64-bit 边界：Block = 2^64
+        // 跨越 64 位边界：方块坐标为 2^64。
         Int256 largeBlock = Int256.of(0L, 0L, 1L, 0L);
         Int256 largeChunk = Int256.of(0L, 0L, 0L, 1L << 60);
         Int256 largeRegion = Int256.of(0L, 0L, 0L, 1L << 55);

@@ -23,14 +23,14 @@ public class Int256NegateTest {
                 Int256.of(0L, 0L, 0L, Long.MIN_VALUE),
                 Int256.of(Long.MIN_VALUE).negate());
 
-        // 完整 256-bit
+        // 完整 256 位。
         Int256 value = Int256.of(
                 0x123456789ABCDEFL, -1L, Long.MIN_VALUE, 12345L);
 
         assertEquals(value, value.negate().negate());
         assertEquals(zero, value.add(value.negate()));
 
-        // 256-bit 边界回绕
+        // 256 位边界回绕。
         assertEquals(Int256.MIN_VALUE,
                 Int256.MIN_VALUE.negate());
 

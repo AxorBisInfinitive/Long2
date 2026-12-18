@@ -62,26 +62,26 @@ public class Int256MultiplyTest {
                 Int256.of(0L, 0L, 0L, Long.MIN_VALUE),
                 Int256.of(Long.MIN_VALUE).multiply(negativeOne));
 
-        // 64-bit 乘法产生高位结果
+        // 64 位乘法产生高位结果。
         Int256 max64 = Int256.of(0L, 0L, 0L, -1L);
         assertEquals(
                 Int256.of(0L, 0L, -2L, 1L),
                 max64.multiply(max64));
 
-        // 跨越 128-bit 边界
+        // 跨越 128 位边界。
         Int256 pow64 = Int256.of(0L, 0L, 1L, 0L);
         Int256 pow128 = Int256.of(0L, 1L, 0L, 0L);
 
         assertEquals(pow128, pow64.multiply(pow64));
         assertEquals(zero, pow128.multiply(pow128));
 
-        // 多组部分积与连续 carry
+        // 多组部分积与连续进位。
         Int256 max192 = Int256.of(0L, -1L, -1L, -1L);
         assertEquals(
                 Int256.of(-2L, 0L, 0L, 1L),
                 max192.multiply(max192));
 
-        // 完整 256-bit 溢出回绕
+        // 完整 256 位溢出回绕。
         assertEquals(
                 Int256.of(-2L),
                 Int256.MAX_VALUE.multiply(two));

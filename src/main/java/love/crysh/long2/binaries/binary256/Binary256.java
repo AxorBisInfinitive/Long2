@@ -26,10 +26,10 @@ import static love.crysh.long2.binaries.binary256.Binary256Rounding.packRounded;
 import static love.crysh.long2.binaries.binary256.Binary256Rounding.shiftedWord;
 
 /**
- * 256-bit 二进制浮点数，以四个 long 按大端序保存原始编码。
- * bit 255 为符号，bit 236 至 bit 254 为 19 位偏置指数，其余 236 位为小数字段。
+ * 256 位二进制浮点数，以四个 long 按大端序保存原始编码。
+ * 第 255 位为符号位，第 236 至 254 位为 19 位偏置指数，其余 236 位为小数字段。
  * 正常数补入隐含位后具有 237 位精度，指数偏置为 262143。
- * 加减与 FMA 的精确对齐均使用有界工作区，FMA 对齐幅值最多使用 12 个 long，不随指数差扩张。
+ * 加减与融合乘加均在有界工作区内精确对齐。融合乘加对齐幅值最多使用 12 个 long，不随指数差扩张。
  */
 public final class Binary256 implements ImmutableBinary<Binary256>, BinaryMath {
     private static final long INFINITY_TOP = 0x7fff_f000_0000_0000L;
@@ -91,7 +91,7 @@ public final class Binary256 implements ImmutableBinary<Binary256>, BinaryMath {
      */
     public static final Binary256 NEGATIVE_INFINITY = new Binary256(INFINITY_TOP | Long.MIN_VALUE, 0, 0, 0);
     /**
-     * 正的 quiet NaN，数值运算产生的 NaN 统一使用该编码。
+     * 符号位为零的静默 NaN，数值运算产生的 NaN 统一使用该编码。
      *
      * @see ImmutableBinary#NaN
      */
@@ -109,14 +109,14 @@ public final class Binary256 implements ImmutableBinary<Binary256>, BinaryMath {
         this.l3 = l3;
     }
 
-    /** 按大端序保存完整原始编码，包括 NaN 的符号、payload 和 signaling 位，不执行数值转换。 */
+    /** 按大端序保存完整原始编码，包括 NaN 的符号、载荷和信号位，不执行数值转换。 */
     static Binary256 fromRawBits(long l0, long l1, long l2, long l3) {
         return new Binary256(l0, l1, l2, l3);
     }
 
     /**
      * 从恰好 32 字节的大端序原始编码恢复数值，所有位模式均可接受。
-     * 与 toBytes() 逐位互逆，包括 NaN 的符号、payload 和 signaling 位，不执行数值转换。
+     * 与 toBytes() 逐位互逆，包括 NaN 的符号、载荷和信号位，不执行数值转换。
      * 不修改或持有输入数组。
      *
      * @throws NullPointerException 数组为 null
@@ -157,7 +157,7 @@ public final class Binary256 implements ImmutableBinary<Binary256>, BinaryMath {
 
     /**
      * 返回新的 32 字节大端序原始编码，与 getRawLong(0..3) 的顺序一致。
-     * bit 255 为符号，bit 236 至 bit 254 为指数，其余位为小数；包括 NaN 编码在内的所有位均原样保留。
+     * 第 255 位为符号位，第 236 至 254 位为指数，其余位为小数；包括 NaN 编码在内的所有位均原样保留。
      */
     @Override
     public byte[] toBytes() {
@@ -267,14 +267,14 @@ public final class Binary256 implements ImmutableBinary<Binary256>, BinaryMath {
         }
         boolean guard = ((negative ? ~boundary : boundary) & (1L << ((discarded - 1) & 63))) != 0;
         boolean odd = (words[0] & 1) != 0;
-        // |负数| = ~value + 1。guard 为一时必越过中点；为零时仅奇数侧的临界尾项可能进位。
+        // |负数| = ~value + 1。保护位为一时必越过中点；为零时仅奇数侧的临界尾项可能进位。
         boolean increment = negative
                 ? guard || (odd && !anyLowIntegerBits(value, groups, discarded - 1, boundary))
                 : guard && (odd || anyLowIntegerBits(value, groups, discarded - 1, boundary));
         return packRounded(negative, words[0], words[1], words[2], words[3], discarded, increment);
     }
 
-    /** boundary 是包含 bit count 的原始分组，检查其下方的 count 位，发现非零组即停止。 */
+    /** {@code boundary} 是包含索引 {@code count} 的原始分组；检查低 {@code count} 位，发现非零组即停止。 */
     private static boolean anyLowIntegerBits(Integral<?> value, int groups, int count, long boundary) {
         int bits = count & 63;
         if (bits != 0 && (boundary & ((1L << bits) - 1)) != 0) {
@@ -304,7 +304,7 @@ public final class Binary256 implements ImmutableBinary<Binary256>, BinaryMath {
         }
         int discarded = bitLength(m3, m2, m1, m0) - 237;
         long low = shiftedWord(m3, m2, m1, m0, 0, discarded);
-        // 整数幅值最多 256 位，舍弃部分最多 19 位，guard 与 sticky 均在最低分组内。
+        // 整数幅值最多 256 位，舍弃部分最多 19 位；保护位和粘滞位所需的信息均在最低分组内。
         boolean increment = discarded > 0 && (m3 & (1L << (discarded - 1))) != 0
                 && ((low & 1) != 0 || (m3 & ((1L << (discarded - 1)) - 1)) != 0);
         return packRounded(negative, low, shiftedWord(m3, m2, m1, m0, 1, discarded),
@@ -350,7 +350,7 @@ public final class Binary256 implements ImmutableBinary<Binary256>, BinaryMath {
         long top;
         do {
             top = value.getSignificandLong(first++);
-            // 半个 MIN_VALUE 对应 bit 及以上均为零时，更低分组不能改变舍入为零的结果。
+            // 半个 MIN_VALUE 对应的位及以上均为零时，更低分组不能改变舍入为零的结果。
             if (top == 0 && first > lastLeadingGroup) {
                 return zero(negative);
             }
@@ -393,7 +393,7 @@ public final class Binary256 implements ImmutableBinary<Binary256>, BinaryMath {
                 sticky = value.getSignificandLong(index) != 0;
             }
             if (sticky) {
-                // 两位舍入余量保证最低位低于最终 guard。
+                // 两位舍入余量保证最低位低于最终的保护位。
                 magnitude[0] |= 1;
             }
         }

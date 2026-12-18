@@ -9,24 +9,22 @@ import love.crysh.long2.binaries.binary256.Binary256;
 import love.crysh.long2.binaries.binary640.Binary640;
 
 /**
- * Samples wide binary floating-point values using a caller-supplied random source.
+ * 使用调用方提供的随机源采样宽位二进制浮点数。
  *
- * <p>Numeric methods sample the equally spaced grid {@code K * 2^(-p)} in {@code [0, 1)},
- * where {@code p} is the target format's significand precision and {@code K} is drawn
- * from {@code [0, 2^p)}. The values are exact; zero is positive and all other results
- * are normal. This is not uniform sampling over all representable values.
+ * <p>数值采样方法在 {@code [0, 1)} 内的等间距网格 {@code K * 2^(-p)} 上采样，
+ * 其中 {@code p} 为目标格式的有效数字精度，整数 {@code K} 从 {@code [0, 2^p)} 中抽取。
+ * 所得数值均可精确表示，零为正零，其余结果均为正常数。
+ * 这不是在目标格式的所有可表示数值上均匀采样。
  *
- * <p>Raw methods sample bit patterns instead and may return any encoding, including signed
- * zeros, subnormals, infinities and NaNs with their original payloads and signaling bits.
- * Each method that returns a mutable value produces a fresh instance.
+ * <p>原始编码采样方法直接采样位模式，可以返回任意编码，包括带符号的零、次正规数、
+ * 无穷和 NaN，并保留 NaN 的原始载荷和信号位。返回可变值的方法每次都创建新实例。
  *
- * <p>Uniformity over the grid or the raw encodings assumes independent uniform source bits.
- * The sampling width does not imply that the source provides that much independent entropy.
- * This class makes no cryptographic security guarantee.
+ * <p>网格或原始编码上的均匀性以随机源提供独立且均匀的位为前提。
+ * 采样位宽并不意味着随机源提供了同等数量的独立熵。本类不保证密码学安全性。
  *
- * <p>The source is used directly, so instances sharing a source also share its random stream.
- * Callers should use this class serially or give each thread its own source. The sequence is
- * not guaranteed to be bit-for-bit identical across library or JDK versions.
+ * <p>本类直接使用随机源，共用同一随机源的实例也共用同一随机序列。
+ * 调用方应串行使用本类，或为每个线程提供独立的随机源。
+ * 不保证不同库版本或 JDK 版本生成的序列逐位一致。
  */
 public final class Long2Random {
     private static final Layout BINARY256 = new Layout(32, Binary256.FORMAT.precision(), 262143);
@@ -36,51 +34,51 @@ public final class Long2Random {
     private final RandomGenerator source;
 
     /**
-     * Creates a sampler without drawing from or resetting the source.
+     * 创建采样器，不读取或重置随机源。
      *
-     * @param source the random source used by all sampling methods
-     * @throws NullPointerException if {@code source} is null
+     * @param source 所有采样方法使用的随机源
+     * @throws NullPointerException {@code source} 为 {@code null}
      */
     public Long2Random(RandomGenerator source) {
         this.source = Objects.requireNonNull(source, "source");
     }
 
-    /** @return a sample from the 237-bit numeric grid in {@code [0, 1)} */
+    /** @return 从 {@code [0, 1)} 内的 237 位精度网格抽取的样本 */
     public Binary256 nextBinary256() {
         return Binary256.of(nextGridBytes(BINARY256));
     }
 
-    /** @return a sample from the 616-bit numeric grid in {@code [0, 1)} */
+    /** @return 从 {@code [0, 1)} 内的 616 位精度网格抽取的样本 */
     public Binary640 nextBinary640() {
         return Binary640.of(nextGridBytes(BINARY640));
     }
 
-    /** @return a sample from the 1252-bit numeric grid in {@code [0, 1)} */
+    /** @return 从 {@code [0, 1)} 内的 1252 位精度网格抽取的样本 */
     public Binary1280 nextBinary1280() {
         return Binary1280.of(nextGridBytes(BINARY1280));
     }
 
-    /** @return a fresh mutable sample from the 1252-bit numeric grid in {@code [0, 1)} */
+    /** @return 从 {@code [0, 1)} 内的 1252 位精度网格抽取的样本，以新建的可变实例返回 */
     public MutableBinary1280 nextMutableBinary1280() {
         return MutableBinary1280.of(nextGridBytes(BINARY1280));
     }
 
-    /** @return a value whose 256 encoding bits come directly from the source */
+    /** @return 全部 256 个编码位均直接来自随机源的值 */
     public Binary256 nextRawBinary256() {
         return Binary256.of(nextBytes(BINARY256.bytes()));
     }
 
-    /** @return a value whose 640 encoding bits come directly from the source */
+    /** @return 全部 640 个编码位均直接来自随机源的值 */
     public Binary640 nextRawBinary640() {
         return Binary640.of(nextBytes(BINARY640.bytes()));
     }
 
-    /** @return a value whose 1280 encoding bits come directly from the source */
+    /** @return 全部 1280 个编码位均直接来自随机源的值 */
     public Binary1280 nextRawBinary1280() {
         return Binary1280.of(nextBytes(BINARY1280.bytes()));
     }
 
-    /** @return a fresh mutable value whose 1280 encoding bits come directly from the source */
+    /** @return 新建的可变值，全部 1280 个编码位均直接来自随机源 */
     public MutableBinary1280 nextRawMutableBinary1280() {
         return MutableBinary1280.of(nextBytes(BINARY1280.bytes()));
     }
@@ -98,7 +96,7 @@ public final class Long2Random {
                         + Integer.SIZE - Integer.numberOfLeadingZeros(first);
                 shiftLeft(bytes, precision - length);
 
-                // Replace the normalized hidden bit along with the rest of the exponent prefix.
+                // 将归一化后露出的隐含位连同其余指数前缀一并替换。
                 int fraction = readPrefix(bytes) & ((1 << fractionPrefixBits) - 1);
                 int biasedExponent = layout.bias() + length - 1 - precision;
                 writePrefix(bytes, (biasedExponent << fractionPrefixBits) | fraction);
@@ -116,7 +114,7 @@ public final class Long2Random {
                 System.arraycopy(bytes, whole, bytes, 0, bytes.length - whole);
             }
         } else {
-            // In big-endian order the remaining source bytes are at or to the right of the write.
+            // 按大端序处理时，尚未读取的源字节位于当前写入位置或其右侧。
             for (int src = whole; src < bytes.length; src++) {
                 int value = Byte.toUnsignedInt(bytes[src]) << part;
                 if (src + 1 < bytes.length) {

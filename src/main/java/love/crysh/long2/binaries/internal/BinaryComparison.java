@@ -4,7 +4,7 @@ import java.util.Objects;
 
 import love.crysh.long2.util.interfaces.Binary;
 
-/** Exact numeric comparison across Binary implementations and formats. */
+/** 在不同 {@link Binary} 实现和格式之间精确比较数值。 */
 public final class BinaryComparison {
     private BinaryComparison() {
     }

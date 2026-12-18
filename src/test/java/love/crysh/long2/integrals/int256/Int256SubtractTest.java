@@ -51,7 +51,7 @@ public class Int256SubtractTest {
         assertEquals(Int256.of(-2L),
                 negativeOne.subtract(one));
 
-        // long 边界，不发生 256-bit 溢出
+        // long 边界，不发生 256 位溢出。
         assertEquals(
                 Int256.of(-1L, -1L, -1L, Long.MAX_VALUE),
                 Int256.of(Long.MIN_VALUE).subtract(one));
@@ -60,22 +60,22 @@ public class Int256SubtractTest {
                 Int256.of(0L, 0L, 0L, Long.MIN_VALUE),
                 Int256.of(Long.MAX_VALUE).subtract(negativeOne));
 
-        // 跨越第一个 64-bit 边界
+        // 跨越第一个 64 位边界。
         assertEquals(
                 Int256.of(0L, 0L, 0L, -1L),
                 Int256.of(0L, 0L, 1L, 0L).subtract(one));
 
-        // 跨越第二个 64-bit 边界
+        // 跨越第二个 64 位边界。
         assertEquals(
                 Int256.of(0L, 0L, -1L, -1L),
                 Int256.of(0L, 1L, 0L, 0L).subtract(one));
 
-        // 跨越第三个 64-bit 边界
+        // 跨越第三个 64 位边界。
         assertEquals(
                 Int256.of(0L, -1L, -1L, -1L),
                 Int256.of(1L, 0L, 0L, 0L).subtract(one));
 
-        // 完整 256-bit 溢出回绕
+        // 完整 256 位溢出回绕。
         assertEquals(Int256.MAX_VALUE,
                 Int256.MIN_VALUE.subtract(one));
 

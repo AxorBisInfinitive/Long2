@@ -84,7 +84,7 @@ class Binary1280ExtremeDecimalChecks {
                 HexFormat.of().formatHex(digest));
         String suffix = "e-" + places;
         assertEquals(NEGATIVE_ZERO, of("-" + coefficient + suffix));
-        // 5^places ends in 125 or 625 for places >= 3, so ±1 changes only the last digit.
+        // places 至少为 3 时，5^places 以 125 或 625 结尾，因此加一或减一只改变末位数字。
         String leading = coefficient.substring(0, coefficient.length() - 1);
         assertEquals(ZERO, of(leading + "4" + suffix));
         assertEquals(MIN_VALUE, of(leading + "6" + suffix));

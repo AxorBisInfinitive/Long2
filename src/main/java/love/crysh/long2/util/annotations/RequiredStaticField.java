@@ -6,8 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Requires each concrete implementation of the declaring interface to
- * directly declare a matching public static field.
+ * 要求声明此契约的接口的每个具体实现类直接声明匹配的公开静态字段。
  */
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.CLASS)

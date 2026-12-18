@@ -194,7 +194,7 @@ class Int1024ArithmeticTest {
                 }
             }
         }
-        // 低 512 位全一相乘时，进入第 8 列的进位为 7，而不是一个 bit。
+        // 低 512 位全一相乘时，进入第 8 列的进位为 7，而不是 1。
         assertNumber(halfMask.multiply(halfMask), from(halfMask).multiply(from(halfMask)));
         assertThrowsExactly(NullPointerException.class, () -> Int1024.ZERO.multiply(null));
     }

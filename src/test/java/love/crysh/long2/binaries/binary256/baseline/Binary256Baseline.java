@@ -181,7 +181,7 @@ public final class Binary256Baseline implements Binary<Binary256Baseline> {
                 magnitude[i / 64] |= 1L << (i & 63);
             }
         }
-        // 保留两位舍入余量后，把更低的非零尾项并入最低位；该位始终低于最终 guard。
+        // 保留两位舍入余量后，把更低的非零尾项并入最低位；该位始终低于最终的保护位。
         boolean sticky = false;
         int whole = (int) (dropped / 64);
         for (int i = 0; i < whole && !sticky; i++) {
@@ -563,7 +563,7 @@ public final class Binary256Baseline implements Binary<Binary256Baseline> {
         long[] radicand = UnsignedWords.left(magnitude, Math.toIntExact(scale - 2 * quantum));
         UnsignedWords.Root root = UnsignedWords.sqrt(radicand);
         long[] result = root.value();
-        // 比较 4R 与中点平方等价于比较 4 * remainder 与 4 * root + 1，无须再次计算大平方。
+        // 比较余数的四倍与中点平方，等价于比较整数根的四倍加一，无须再次计算大平方。
         int half = UnsignedWords.compare(UnsignedWords.left(root.remainder(), 2),
                 UnsignedWords.add(UnsignedWords.left(result, 2), new long[] {1}));
         if (half > 0 || (half == 0 && UnsignedWords.bit(result, 0))) {

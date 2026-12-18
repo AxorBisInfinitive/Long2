@@ -55,7 +55,7 @@ final class Binary256Rounding {
             int guard = discarded - 1;
             long word = guard < 64 ? w0 : w1;
             if ((word & (1L << (guard & 63))) != 0) {
-                // 已排除低于半个 MIN_VALUE 的输入，guard 不超过 127；两侧掩码的移位均小于 64。
+                // 已排除低于半个 MIN_VALUE 的输入，保护位索引不超过 127；两侧掩码的移位均小于 64。
                 increment = (low & 1) != 0 || (guard < 64
                         ? (w0 & ((1L << guard) - 1)) != 0
                         : w0 != 0 || (w1 & ((1L << (guard - 64)) - 1)) != 0);

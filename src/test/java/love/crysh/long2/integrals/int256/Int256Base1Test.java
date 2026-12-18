@@ -26,7 +26,7 @@ public class Int256Base1Test {
         assertTrue(zero.compareTo(one) < 0);
         assertTrue(one.compareTo(negativeOne) > 0);
 
-        // 256-bit 极值
+        // 256 位极值。
         assertTrue(Int256.MIN_VALUE.compareTo(Int256.MAX_VALUE) < 0);
         assertTrue(Int256.MAX_VALUE.compareTo(Int256.MIN_VALUE) > 0);
 
@@ -60,7 +60,7 @@ public class Int256Base1Test {
         assertEquals(1, Int256.of(1L).signum());
         assertEquals(-1, Int256.of(-1L).signum());
 
-        // 256-bit 极值
+        // 256 位极值。
         assertEquals(1, Int256.MAX_VALUE.signum());
         assertEquals(-1, Int256.MIN_VALUE.signum());
 
@@ -101,11 +101,11 @@ public class Int256Base1Test {
         assertFalse(Int256.of(1L).isNegative());
         assertTrue(Int256.of(-1L).isNegative());
 
-        // 256-bit 极值
+        // 256 位极值。
         assertFalse(Int256.MAX_VALUE.isNegative());
         assertTrue(Int256.MIN_VALUE.isNegative());
 
-        // 只有最高 bit 决定符号
+        // 只有最高位决定符号。
         assertFalse(
                 Int256.of(0L, -1L, -1L, -1L).isNegative());
 

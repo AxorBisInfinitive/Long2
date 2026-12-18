@@ -40,14 +40,14 @@ public interface MutableBinary<T extends MutableBinary<T>> extends Binary<T> {
      * 将当前值设为另一个 Binary 的精确源数值，按当前格式直接舍入。
      * 保留零和无穷的符号；不保证保留 NaN 的原始编码。
      *
-     * @throws NullPointerException value 为 null
+     * @throws NullPointerException {@code value} 为 {@code null}
      */
     T set(Binary<?> value);
 
     /**
      * 将当前值设为整数的精确源数值，按当前格式直接舍入。
      *
-     * @throws NullPointerException value 为 null
+     * @throws NullPointerException {@code value} 为 {@code null}
      */
     T set(Integral<?> value);
 
@@ -64,8 +64,8 @@ public interface MutableBinary<T extends MutableBinary<T>> extends Binary<T> {
      * 解析十进制文本并写入当前值，语法和舍入规则与具体实现的
      * {@code of(String)} 工厂相同。
      *
-     * @throws NullPointerException value 为 null
-     * @throws NumberFormatException value 不符合具体格式接受的语法
+     * @throws NullPointerException {@code value} 为 {@code null}
+     * @throws NumberFormatException {@code value} 不符合具体格式接受的语法
      */
     T setText(String value);
 

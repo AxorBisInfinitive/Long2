@@ -7,7 +7,7 @@ import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.util.interfaces.IntegralMath;
 
 /**
- * 位宽为 256-bit 的 {@link Integral} 实现，以四个 long 保存完整位模式。
+ * 位宽为 256 位的 {@link Integral} 实现，以四个 long 保存完整位模式。
  * {@code l0} 为最高组，包含符号位；{@code l3} 为最低组。
  */
 public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
@@ -48,7 +48,7 @@ public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
                 }
             }
         } else if (exponent >= 1023) {
-            // 绝对值至少为一的有限 double 有隐含的最高位，补齐后得到 53-bit significand。
+            // 绝对值至少为一的有限 double 有隐含的最高位，补齐后得到 53 位有效数字。
             long significand = (1L << 52) | fraction;
             int e = exponent - 1023;
 
@@ -111,20 +111,20 @@ public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
             Long.MIN_VALUE, 0L, 0L, 0L);
 
     /**
-     * 256-bit 的零值常量。
+     * 256 位的零值常量。
      *
      * @see Integral#ZERO
      */
     public static final Int256 ZERO = new Int256(0L);
     /**
-     * 256-bit 的一值常量。
+     * 256 位的一值常量。
      *
      * @see Integral#ONE
      */
     public static final Int256 ONE = new Int256(1L);
 
     /**
-     * 将有符号 long 的数值扩展为 256-bit 整数。
+     * 将有符号 long 的数值扩展为 256 位整数。
      *
      * @see Integral#of(long)
      */
@@ -136,8 +136,8 @@ public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
      * 按大端序拼接四个 long 的原始位模式，各参数的 long 符号不改变其位权。
      *
      * @param l0 最高 64 位，包含符号位
-     * @param l1 bit 128 至 bit 191
-     * @param l2 bit 64 至 bit 127
+     * @param l1 对应第 128 位至第 191 位
+     * @param l2 对应第 64 位至第 127 位
      * @param l3 最低 64 位
      */
     public static Int256 of(long l0, long l1, long l2, long l3) {
@@ -202,7 +202,7 @@ public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
     }
 
     /**
-     * 按 {@link Integral#of(double)} 的转换规则构造 256-bit 整数。
+     * 按 {@link Integral#of(double)} 的转换规则构造 256 位整数。
      */
     public static Int256 of(double value) {
         return new Int256(value);
@@ -355,7 +355,7 @@ public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
         if (guard && (sticky || (significand & 1) != 0)) {
             significand++;
         }
-        // 舍入后的 significand 最多为 2^24，可由 float 精确接收；二次幂缩放仅可能发生上溢。
+        // 舍入后的有效数字最多为 2^24，可由 float 精确接收；按二次幂缩放只可能发生上溢。
         float result = Math.scalb((float) significand, offset + 40 - leading);
         return negative ? -result : result;
     }
@@ -369,7 +369,7 @@ public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
         long a2 = l2;
         long a3 = l3;
 
-        // 最小值的正绝对值无法用有符号 256-bit 表示，因此四组按无符号位模式保存绝对值。
+        // 最小值的正绝对值无法用有符号 256 位数表示，因此四组均按无符号位模式保存绝对值。
         if (negative) {
             a3 = -l3;
             a2 = ~l2 + (l3 == 0L ? 1L : 0L);
@@ -409,7 +409,7 @@ public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
             offset = 0;
         }
 
-        // 将最高有效 bit 对齐至 bit 63，使 53 位保留值与后续舍入位的位置固定。
+        // 将最高有效位对齐至索引 63，使 53 位保留值与后续舍入位的位置固定。
         int leading = Long.numberOfLeadingZeros(top);
         long normalized = top << leading;
 
@@ -419,7 +419,7 @@ public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
 
         long significand = normalized >>> 11;
 
-        // guard 是第一位舍弃位，sticky 表示其后的舍弃位是否存在一，包括未并入 normalized 的低位。
+        // 保护位是第一舍弃位；粘滞位表示其后的舍弃位是否有一，也计入尚未纳入有效数字的低位。
         boolean guard = (normalized & (1L << 10)) != 0L;
         boolean sticky = (normalized & 0x3ffL) != 0L
                 || (next << leading) != 0L
@@ -520,7 +520,7 @@ public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
     }
 
     /**
-     * 按十进制数值解析为 256-bit 整数，超出范围时回绕。
+     * 按十进制数值解析为 256 位整数，超出范围时回绕。
      *
      * @see Integral#parseInt(String)
      */
@@ -582,7 +582,7 @@ public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
     }
 
     /**
-     * 将十六进制原始位模式解析为 256-bit 整数。
+     * 将十六进制原始位模式解析为 256 位整数。
      *
      * @see Integral#parseHexInt(String)
      */
@@ -791,7 +791,7 @@ public final class Int256 implements Integral<Int256>, IntegralMath<Int256> {
         // 补码乘法保留低 256 位时可按无符号分组累加部分积，无须另行处理操作数符号。
         long r3 = l3 * other.l3;
 
-        // 每组汇总落在该位置的部分积，每次无符号加法溢出都向下一组贡献一，carry 可大于一。
+        // 每组汇总落在该位置的部分积；无符号加法每溢出一次就向下一组进一，进位可大于一。
         long r2 = Math.unsignedMultiplyHigh(l3, other.l3);
         long carry = 0L;
         long v = l3 * other.l2;

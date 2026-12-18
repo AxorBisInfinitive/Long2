@@ -106,7 +106,7 @@ class Binary256StringsTest {
         }
     }
 
-    /** 精确中点及其两侧，覆盖偶数取舍、跨 binade、上溢、下溢和次正规边界。 */
+    /** 测试精确中点及其两侧，覆盖最近偶数舍入、跨指数区间、上溢、下溢和次正规边界。 */
     @Test
     @Tag("numeric-text-extended")
     void roundsExactMidpointsAndTheirNeighbors() {

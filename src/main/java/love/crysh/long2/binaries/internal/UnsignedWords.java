@@ -222,12 +222,12 @@ public final class UnsignedWords {
         return new Division(trim(quotient), remainder);
     }
 
-    /** Return only the residue. */
+    /** 仅返回余数。 */
     public static long[] remainder(long[] numerator, long[] denominator) {
         return remainder(numerator, denominator, null);
     }
 
-    /** If requested, also write the low word of the corrected quotient. */
+    /** 调用方需要时，同时写入校正后商的最低分组。 */
     public static long[] remainder(long[] numerator, long[] denominator, long[] quotientLow) {
         int distance = divisionDistance(numerator, denominator);
         if (quotientLow != null) {
@@ -253,7 +253,7 @@ public final class UnsignedWords {
         if (denominatorBits > 64) {
             return reduceWide(numerator, denominator, distance, denominatorBits, quotientLow);
         }
-        // The 32-bit kernel is retained for short divisors.
+        // 较短的除数仍使用 32 位除法内核。
         return divideRemainder(numerator, denominator, distance, quotientLow);
     }
 
@@ -494,7 +494,7 @@ public final class UnsignedWords {
         return (high << 32) | low;
     }
 
-    /** Immutable wide division keeps its original per-word borrow sequence. */
+    /** 不可变类型的宽位除法保留原有的逐组借位顺序。 */
     private static boolean subtractProductWide(long[] dividend, int offset, long[] divisor, long estimate, int length) {
         long borrow = 0;
         for (int i = 0; i < length; i++) {
@@ -512,7 +512,7 @@ public final class UnsignedWords {
         return Long.compareUnsigned(high, borrow) < 0;
     }
 
-    /** Offset workspace division keeps a separate kernel for its compact in-place storage. */
+    /** 带偏移量的工作区除法使用独立内核，以支持紧凑的原地存储。 */
     private static boolean subtractProductWideInto(long[] dividend, int offset, long[] divisor,
             int divisorOffset, long estimate, int length) {
         long borrow = 0;
@@ -554,14 +554,14 @@ public final class UnsignedWords {
     }
 
     /**
-     * Writes the remainder in the first divisor-sized portion of {@code dividend}, and returns
-     * the low quotient word. A nonnegative quotient offset also writes the full quotient.
-     * All active workspace ranges are disjoint from the input ranges and each other. For wide
-     * paths, normalized needs {@code divisorGroups} words; other paths ignore that offset.
-     * See {@link #divideLongWorkspace(int, int, boolean)} for the combined scratch size.
-     * A full-quotient caller clears any high words beyond the written groups. The numerator
-     * and denominator lengths are in bits, and denominatorBits is positive. digitWork is needed
-     * only for DIGIT_WIDE, with room for the normalized numerator, its guard, and the divisor.
+     * 将余数写入从 {@code dividend} 开始、与除数同样长的区间，并返回商的最低分组。
+     * 商的偏移量非负时，还会写入完整的商。
+     * 工作区中所有使用的区间彼此不重叠，也不与输入区间重叠。宽位路径中，
+     * {@code normalized} 需要 {@code divisorGroups} 个分组；其他路径忽略该偏移量。
+     * 工作区总容量见 {@link #divideLongWorkspace(int, int, boolean)}。
+     * 需要完整商的调用方负责清零未写入的高位分组。分子和分母的长度以位为单位，
+     * {@code denominatorBits} 必须为正。只有 {@code DIGIT_WIDE} 路径需要 {@code digitWork}，
+     * 其容量必须能容纳归一化分子、分子的保护位和除数。
      */
     public static long divideInto(long[] w, int numerator, int numeratorBits, int numeratorShift,
             int denominator, int denominatorBits, int dividend, int normalized, int quotient, int[] digitWork) {
@@ -625,7 +625,7 @@ public final class UnsignedWords {
 
     enum DivisionPath { DIGIT, DIGIT_WIDE, WORD, TEN, TWENTY, WIDE }
 
-    /** The caller has ruled out the smaller/equal fast exits. Mirrors divide and remainder. */
+    /** 调用方已排除被除数小于或等于除数的直接返回情形；路径选择与除法和取余一致。 */
     static DivisionPath divisionPath(int denominatorBits, int distance, boolean fullQuotient) {
         if (denominatorBits == 616 && (distance == 615 || distance == 616)) {
             return DivisionPath.TEN;
@@ -643,8 +643,8 @@ public final class UnsignedWords {
     }
 
     /**
-     * Words for the dividend (including the remainder), followed by the normalized divisor if
-     * needed. Pass a negative distance for a smaller/equal-operand exit already decided by comparison.
+     * 返回被除数（含余数）所需的分组数，需要时也计入紧随其后的归一化除数所占分组数。
+     * 若已比较得知被除数小于或等于除数、可直接返回，则传入负的距离。
      */
     public static int divideLongWorkspace(int denominatorBits, int distance, boolean fullQuotient) {
         int groups = (denominatorBits + 63) >>> 6;
@@ -659,7 +659,7 @@ public final class UnsignedWords {
         };
     }
 
-    /** Scratch for a possible 32-bit normalization path; zero for other shapes. */
+    /** 返回可能采用的 32 位归一化路径所需的工作区容量；其他情形返回零。 */
     public static int divideDigitWorkspace(int denominatorBits, int distance, boolean fullQuotient) {
         return distance >= 0 && (distance != 0 || fullQuotient)
                 && divisionPath(denominatorBits, distance, fullQuotient) == DivisionPath.DIGIT_WIDE
@@ -807,7 +807,7 @@ public final class UnsignedWords {
         return value & DIGIT_MASK;
     }
 
-    // The loops visit digits high to low; commit a word only when its low half is known.
+    // 循环从高到低处理各个 32 位分组，只有确定低半部后才写入完整的 64 位分组。
     private static long writeQuotientDigit(long[] w, int quotient, int groups, int index, long digit, long word) {
         if ((index & 1) != 0) {
             return digit << 32;
@@ -886,7 +886,7 @@ public final class UnsignedWords {
         return remainderWords(dividend, divisorLength, shift);
     }
 
-    /** 除数最高组的 bit 31 为一，分子多一组进位；工作区独占，非空 quotient 从 offset 开始的商区须预先清零。 */
+    /** 除数最高组的第 31 位为一，分子多一组进位；工作区独占，非空的 {@code quotient} 商区须从 {@code offset} 开始预先清零。 */
     private static void divideNormalized(int[] dividend, int[] divisor, int dividendLength, long[] quotient, int offset) {
         int divisorLength = divisor.length;
         long top = divisor[divisorLength - 1] & DIGIT_MASK;
@@ -897,7 +897,7 @@ public final class UnsignedWords {
             long next = dividend[j + divisorLength - 1] & DIGIT_MASK;
             long estimate, residual;
             if (high == top) {
-                // 两组估商可能达到基数，先钳制到单组上界；residual 允许多出一位。
+                // 两组估商可能达到基数，先钳制到单组上界；此时余数允许多出一位。
                 estimate = DIGIT_MASK;
                 residual = next + top;
             } else {
@@ -910,7 +910,7 @@ public final class UnsignedWords {
                     residual -= top;
                 }
             }
-            // residual 达到基数后，右侧已超过任意两组乘积，不再构造会丢失最高位的 pair。
+            // 余数达到基数后，右侧已超过任意两组乘积，不再构造会丢失最高位的配对值。
             long lower = dividend[j + divisorLength - 2] & DIGIT_MASK;
             while (residual < DIGIT_BASE && Long.compareUnsigned(estimate * second, (residual << 32) | lower) > 0) {
                 estimate--;
@@ -983,7 +983,7 @@ public final class UnsignedWords {
         return (int) (value[index >>> 1] >>> ((index & 1) * 32));
     }
 
-    /** 左移使最高除数组的 bit 31 为一，分子额外保留一组进位；输入始终只读。 */
+    /** 左移使除数最高组的第 31 位为一，分子额外保留一组进位；输入始终只读。 */
     private static int[] normalizedDigits(long[] value, int length, int shift, boolean extra) {
         int[] result = new int[length + (extra ? 1 : 0)];
         normalizedDigits(value, length, shift, result);
@@ -1125,7 +1125,7 @@ public final class UnsignedWords {
      * workspace 为调用方独占的八组数组，完整覆盖前四组为未舍入整数根 S、后四组为余数 R，各区间均低组在前。
      * 返回 R 与 S 的比较结果，满足 {@code N=S²+R} 且 {@code 0<=R<2S+1}；零余数保留四个零组，允许复用含旧数据的工作区。
      * 高 127 或 128 位前缀给出严格上界初值，首轮利用低零位缩减除数，随后最多执行两次分组除法。
-     * 初值误差不超过 2^173，两次 Newton 更新后的正误差分别小于 2^109 和 2^-19，向下取整不会低于整数根。
+     * 初值误差不超过 2^173；两次牛顿迭代后的正误差分别小于 2^109 和 2^-19，向下取整不会低于整数根。
      * 第二次更新若为整数根加一，精确平方根必超过该整数根加二分之一，故下一轮相邻商直接结束。
      */
     public static int sqrtScaled(long w0, long w1, long w2, long w3, int shift, long[] workspace) {
@@ -1135,7 +1135,7 @@ public final class UnsignedWords {
         long prefixHigh = scaledWord(w0, w1, w2, w3, 1, shift - 346);
         long prefixRoot = sqrtUnsigned128(prefixLow, prefixHigh);
         if (prefixRoot * prefixRoot == prefixLow && Math.unsignedMultiplyHigh(prefixRoot, prefixRoot) == prefixHigh) {
-            // shift 至少为 236，前缀之外最多剩余 110 个幅值 bit，检查前两组即可确认整个尾部为零。
+            // shift 至少为 236，前缀之外最多剩余 110 个幅值位，检查前两组即可确认整个尾部为零。
             int tailBits = 346 - shift;
             if (tailBits <= 0 || (tailBits < 64 ? (w0 & ((1L << tailBits) - 1)) == 0
                     : w0 == 0 && (tailBits == 64 || (w1 & ((1L << (tailBits - 64)) - 1)) == 0))) {
@@ -1151,7 +1151,7 @@ public final class UnsignedWords {
         workspace[3] = seed == 0 ? 1L << 45 : seed >>> 19;
         long residual = divideSqrtSeed64(w0, w1, w2, w3, shift, seed, workspace);
         if (oneBelow(workspace)) {
-            // 初值严格大于精确根，商为 X-1 时已经是整数根；原除法余数为 residual<<173。
+            // 初值严格大于精确根，商为 X-1 时已经是整数根；原除法余数左移 173 位后即为目标余数。
             System.arraycopy(workspace, SQRT_WORDS, workspace, 0, SQRT_WORDS);
             workspace[4] = 0;
             workspace[5] = 0;
@@ -1198,7 +1198,7 @@ public final class UnsignedWords {
 
     /**
      * 输入为 127 或 128 位无符号数，返回其完整 64 位整数根。
-     * 高半部整数根构造的上界误差不超过 2^32，一次 Newton 更新后候选最多高一，完整平方比较只需修正一次。
+     * 高半部整数根构造的上界误差不超过 2^32；一次牛顿迭代后候选最多高一，完整平方比较只需修正一次。
      */
     public static long sqrtUnsigned128(long low, long high) {
         long upper = sqrtUnsignedLong(high) + 1;
@@ -1248,8 +1248,8 @@ public final class UnsignedWords {
     }
 
     /**
-     * 双组除数最高 bit 为一，remainder 按无符号 long 解释且小于除数，digit 为一个 32 位分组。
-     * 返回 remainder 左移 32 位并补入 digit 后的单组商；低组比较覆盖完整除数，最多修正两次，无须回加。
+     * 双组除数的最高位为一；余数按无符号 long 解释且小于除数，输入数字为一个 32 位分组。
+     * 返回余数左移 32 位并补入该数字后得到的单组商；低位比较覆盖完整除数，最多修正两次，无须回加。
      */
     private static long divideTwoDigitQuotient(long remainder, long digit, long top, long bottom) {
         long quotient, residual;

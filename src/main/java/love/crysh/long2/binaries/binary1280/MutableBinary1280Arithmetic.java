@@ -279,7 +279,7 @@ final class MutableBinary1280Arithmetic {
         return (bits + 63) >>> 6;
     }
 
-    /** Compares left with right shifted by a nonnegative number of bits. */
+    /** 将右操作数左移非负位数，再与左操作数比较。 */
     private static int compareShifted(long[] work, int left, int leftBits, int right, int rightBits, int shift) {
         int shiftedBits = rightBits == 0 ? 0 : rightBits + shift;
         if (leftBits != shiftedBits) {
@@ -354,7 +354,7 @@ final class MutableBinary1280Arithmetic {
                         - Long.numberOfLeadingZeros(words[offset + length - 1]);
     }
 
-    // Mirrors Binary1280Arithmetic.addSameExponent and addSubnormal.
+    // 与 Binary1280Arithmetic 中的 addSameExponent 和 addSubnormal 采用相同规则。
     private static MutableBinary1280 addSameExponent(MutableBinary1280 target,
             MutableBinary1280 a, MutableBinary1280 b, boolean aNegative, boolean bNegative,
             long ar, long br, int encoded) {
@@ -476,7 +476,7 @@ final class MutableBinary1280Arithmetic {
         return encodeNormal(target, work, 0, negative, encoded);
     }
 
-    /** Encodes an exact nonzero one-word magnitude, including a subnormal spanning two raw words. */
+    /** 精确编码非零单组幅值，也适用于原始编码跨两个分组的次正规数。 */
     private static MutableBinary1280 encodeExactWord(MutableBinary1280 target, boolean negative, long magnitude, long scale) {
         long sign = negative ? Long.MIN_VALUE : 0;
         int length = Long.SIZE - Long.numberOfLeadingZeros(magnitude);
@@ -555,7 +555,7 @@ final class MutableBinary1280Arithmetic {
         return Math.toIntExact((Math.max(ae, be) - scale + 1 + (adding ? 1 : 0) + 63) >>> 6);
     }
 
-    /** Returns the written length, negated if an opposite-sign right operand dominated. */
+    /** 返回写入的分组数；若异号的右操作数幅值较大，则返回其相反数。 */
     private static int sumInto(long[] words, int a, int al, long aq, long ae, boolean aNegative,
             int b, int bl, long bq, long be, boolean bNegative, int out, int span) {
         long scale = Math.min(aq, bq);
@@ -565,7 +565,7 @@ final class MutableBinary1280Arithmetic {
         if (!adding) {
             order = Long.compare(ae, be);
             if (order == 0) {
-                // Equal higher words cancel; the first differing word absorbs any borrow.
+                // 相同的高位分组相消，借位由第一个不同的分组吸收。
                 do {
                     if (span == 0) {
                         return 0;
@@ -942,7 +942,7 @@ final class MutableBinary1280Arithmetic {
         int guardShift = discarded - Long.SIZE - 1;
         long guardAndAbove = work[window + 1] >>> guardShift;
         boolean increment = (guardAndAbove & 1) != 0;
-        // The omitted columns contribute less than WORDS units to the second window word.
+        // 省略各列的贡献不足以给窗口的第二个分组增加 WORDS 个单位。
         boolean spansGuard = ((work[window + 1] + WORDS) >>> guardShift) != guardAndAbove;
         boolean lowerRoundsDownAtTie = increment && (guardAndAbove & 2) == 0
                 && work[window] == 0 && (work[window + 1] & ((1L << guardShift) - 1)) == 0;
@@ -1115,7 +1115,7 @@ final class MutableBinary1280Arithmetic {
         int span = alignedSpan(productExponent, cExponent, productScale, cScale,
                 productNegative == cNegative);
         int productGroups = groups(productBits), sumOffset = PRODUCT + productGroups;
-        // Only the exact product is live across this growth; the addend is read afterward.
+        // 扩展工作区时只需保留精确乘积；加数在扩展后读取。
         work = target.workspace(sumOffset + Math.max(WORDS, span), PRODUCT, productGroups);
         readMagnitude(c, work, RIGHT);
         return finishFmaAlignment(target, work, productGroups, productScale, productExponent, productNegative,
@@ -1469,7 +1469,8 @@ final class MutableBinary1280Arithmetic {
         return finishDyadic(target, work, residue, residueGroups, Math.min(aq, bq), negative);
     }
 
-    // Mirrors powerOfTwoMod followed by (A mod M) * factor mod M. LEFT stays live until the last reduction.
+    // 先按 powerOfTwoMod 的规则求因子，再计算 ((A mod M) * factor) mod M。
+    // LEFT 区间必须保留到最后一次取模。
     private static void reduceFar(long[] work, int al, int modulus, int bits, int length, long shift, int[] digits) {
         work[MOD_PRODUCT] = 1;
         reduceMod(work, MOD_PRODUCT, 1, modulus, bits, digits);
@@ -1590,7 +1591,7 @@ final class MutableBinary1280Arithmetic {
         }
         long scale = scaleExponent(encoded);
         long exponent = encoded != 0 ? encoded - (long) BIAS : scale + fractionBitLength(value, top) - 1L;
-        // Compare before adding an arbitrary long factor.
+        // 先检查指数增量的范围，再与指数相加。
         if (factor > EMAX - exponent) {
             return special(target, top < 0, EXPONENT_MASK, false);
         }
@@ -1772,7 +1773,7 @@ final class MutableBinary1280Arithmetic {
             shiftLeftSmall(work, root, 1);
             work[root] |= accepted ? 1 : 0;
         }
-        // If N = S^2 + R, it exceeds the midpoint square exactly when R > S.
+        // 若 N = S^2 + R，则 N 大于中点的平方当且仅当 R > S。
         packRoundedInto(false, work, root, quantum, compare(work, residue, root, WORDS) > 0);
         return finishWords(target, work, root);
     }

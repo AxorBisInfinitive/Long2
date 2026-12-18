@@ -7,7 +7,7 @@ import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.util.interfaces.IntegralMath;
 
 /**
- * 位宽为 1024-bit 的 {@link Integral} 实现，以十六个 long 保存完整位模式。
+ * 位宽为 1024 位的 {@link Integral} 实现，以十六个 long 保存完整位模式。
  * {@code l0} 为最高组，包含符号位；{@code l15} 为最低组。
  */
 public final class Int1024 implements Integral<Int1024>, IntegralMath<Int1024> {
@@ -544,7 +544,7 @@ public final class Int1024 implements Integral<Int1024>, IntegralMath<Int1024> {
     /**
      * 完整覆盖 result[0..7]，返回第 8 列的输入进位 C8（0 至 14）。
      * 列和包含低半积、前一对角线的高半积及 Ck；
-     * 每次无符号溢出给 C(k+1) 加一，其上界为 2k，不能视为单 bit。
+     * 每次无符号溢出都使 {@code C(k+1)} 加一，其上界为 2k，不能视为单个位。
      */
     private long multiplyLowColumns(Int1024 other, long[] result) {
         long carry = 0;

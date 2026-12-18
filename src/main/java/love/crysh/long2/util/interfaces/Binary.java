@@ -15,9 +15,9 @@ import love.crysh.long2.util.annotations.RequiredStaticMethod;
  * 不允许因经过 double 等中间格式而改变结果，也不允许将次正规数直接冲刷为零。
  * 上溢、下溢和零的符号由舍入规则决定，不能用超出最大有限值就返回无穷的判断代替舍入。
  *
- * <p>数值运算接收 NaN 时返回 NaN，不承诺保留 NaN 的符号、payload 或 signaling 状态。
+ * <p>数值运算接收 NaN 时返回 NaN，不承诺保留 NaN 的符号、载荷或信号状态。
  * 无效数值组合返回 NaN，浮点除零、上溢和下溢不抛出 ArithmeticException。
- * 本接口固定默认舍入方式，不提供异常状态、trap 或完整 IEEE 754 功能集的保证。
+ * 本接口固定默认舍入方式，不保证提供异常状态、异常陷阱或完整的 IEEE 754 功能集。
  *
  * <p>本接口声明的实例方法不修改接收者或参数，但不要求对象本身不可变。
  * 二元算术除保留同实现类型入口外，也接受相同 {@link Format} 的其他 Binary 实现；
@@ -32,7 +32,7 @@ import love.crysh.long2.util.annotations.RequiredStaticMethod;
  * {@link ImmutableBinary} 声明，可变实现不应发布共享的可变常量。
  * 常量应非空且为 {@code public static final}；
  * 只有标有 {@link RequiredStaticField}、{@link RequiredStaticMethod} 或
- * {@link RequireExplicitOverride} 的成员构成 AP 契约，未标记的成员不要求实现类声明对应成员。
+ * {@link RequireExplicitOverride} 的成员构成注解处理器检查的契约，未标记的成员不要求实现类声明对应成员。
  * 处理器默认把静态签名中的本接口类型替换为实现类类型，标有 {@link PreserveContractType}
  * 的参数保留完整声明类型。
  * 处理器检查成员的声明和类型，不检查字段值、final 修饰符或方法行为。
@@ -119,7 +119,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
     /**
      * 从当前实现自己的大端序原始编码恢复数值，与 {@link #toBytes()} 逐位互逆。
      * 具体实现须说明所需字节长度和编码布局；不同实现之间不承诺字节编码兼容。
-     * 不补零、不截断或舍入，完整保留正负零及 NaN 的符号、payload 和 signaling 位。
+     * 不补零、不截断或舍入，完整保留正负零以及 NaN 的符号、载荷和信号位。
      * 不修改或持有输入数组，构造后修改数组不影响结果。
      *
      * @throws NullPointerException 数组为 null
@@ -167,7 +167,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
     /**
      * 返回当前值原始二进制编码的大端序字节数组，索引零为最高有效字节。
      * 具体实现须说明编码布局和字节长度；格式描述 {@link Format} 不限定这些编码细节。
-     * 完整保留符号、指数、小数字段，以及 NaN 的符号、payload 和 signaling 位，不执行数值转换。
+     * 完整保留符号、指数、小数字段以及 NaN 的符号、载荷和信号位，不执行数值转换。
      * 每次返回独立的新数组，修改数组不会影响接收对象或其他调用返回的数组。
      * 单个 byte 的符号不改变其原始八位模式。
      */
@@ -236,7 +236,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
      * 按负无穷、负有限数、负零、正零、正有限数、正无穷、NaN 的顺序排序，有限非零数按数值排序。
      * 所有 NaN 排序相等，正负零排序不同；返回值仅以正负和零表达关系。
      * 同一实现类型内，返回零当且仅当 {@code equals(other)} 为 true。
-     * 此排序不区分 NaN 编码，不是区分全部 NaN 编码的 IEEE totalOrder。
+     * 此排序不区分 NaN 编码，不是区分所有 NaN 编码的 IEEE 754 {@code totalOrder}。
      */
     @Override
     int compareTo(T other);
@@ -248,7 +248,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
     @RequireExplicitOverride
     boolean equals(Object obj);
 
-    /** 与 equals 相等的值须返回相同的 hash，所有 NaN 忽略符号及 payload 差异，具体公式由实现类型决定。 */
+    /** 按 {@code equals} 判断相等的值须返回相同的哈希值；所有 NaN 忽略符号及载荷差异，具体公式由实现类型决定。 */
     @RequireExplicitOverride
     int hashCode();
 
@@ -365,7 +365,7 @@ public interface Binary<T extends Binary<T>> extends Comparable<T> {
      * 返回当前值最低有效位的单位大小（ULP）。有限值的结果精确为 {@code 2^scaleExponent()}，始终为正。
      * 正常数为 {@code 2^(E-p+1)}，其中 E 为正常数无偏指数、p 为格式精度；
      * 次正规数及正负零均返回最小非零正值，即 {@code 2^(emin-p+1)}。
-     * 正负同幅值的 ULP 相同；最大有限值的 ULP 仍为有限值，不由 nextUp() 与当前值的差确定。
+     * 同幅值的正数和负数具有相同的末位单位；最大有限值的末位单位仍是有限值，不由 {@code nextUp()} 与当前值的差确定。
      * NaN 返回 NaN，正负无穷均返回正无穷，不承诺保留 NaN 编码信息。
      */
     T ulp();

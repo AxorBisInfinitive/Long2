@@ -109,7 +109,7 @@ class Binary256BytesTest {
         assertArrayEquals(expected.array(), actual);
         ByteBuffer encoded = ByteBuffer.wrap(actual).order(ByteOrder.BIG_ENDIAN);
         Binary256 restored = Binary256.fromRawBits(encoded.getLong(), encoded.getLong(), encoded.getLong(), encoded.getLong());
-        // 使用原始位比较，equals 会忽略不同 NaN 编码之间的差异。
+        // 使用原始位模式比较；equals 不区分不同 NaN 编码。
         assertEquals(Binary256Reference.raw(value), Binary256Reference.raw(restored));
         Binary256 parsed = Binary256.of(expected.array());
         assertEquals(Binary256Reference.raw(value), Binary256Reference.raw(parsed));

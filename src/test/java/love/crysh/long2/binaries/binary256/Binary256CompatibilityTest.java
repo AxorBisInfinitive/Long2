@@ -18,7 +18,7 @@ import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.binaries.binary256.baseline.Binary256Baseline;
 import love.crysh.long2.integrals.Int256;
 
-/** 比较冻结基线的完整输出编码，NaN 的符号和 payload 差异也必须使测试失败。 */
+/** 比较冻结基线的完整输出编码；NaN 的符号或载荷不同也必须使测试失败。 */
 class Binary256CompatibilityTest {
     private enum Arithmetic {
         ADD, SUBTRACT, MULTIPLY, DIVIDE, REMAINDER
@@ -370,7 +370,7 @@ class Binary256CompatibilityTest {
         assertMultiply(a, b);
         Binary256 x = a.actual(), y = b.actual();
         assertEquals(raw(Binary256Reference.multiply(x, y)), raw(x.multiply(y)));
-        // 抵消已舍入的乘积，使乘积低位的进位和 sticky 差异能够影响最终编码。
+        // 抵消已舍入的乘积，使乘积低位的进位和粘滞位差异能够影响最终编码。
         Bits addend = raw(a.baseline().multiply(b.baseline()).negate());
         assertFma(a, b, addend);
         assertEquals(raw(Binary256Reference.fma(x, y, addend.actual())), raw(Binary256.fma(x, y, addend.actual())));

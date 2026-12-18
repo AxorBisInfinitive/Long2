@@ -62,7 +62,7 @@ public final class Binary640 implements ImmutableBinary<Binary640>, BinaryMath {
         this.l9 = l9;
     }
 
-    /** 按大端序恢复完整编码，保留 NaN 的符号、payload 和 signaling 位。 */
+    /** 按大端序恢复完整编码，保留 NaN 的符号、载荷和信号位。 */
     static Binary640 fromRawBits(long l0, long l1, long l2, long l3, long l4,
             long l5, long l6, long l7, long l8, long l9) {
         return new Binary640(l0, l1, l2, l3, l4, l5, l6, l7, l8, l9);
@@ -143,7 +143,7 @@ public final class Binary640 implements ImmutableBinary<Binary640>, BinaryMath {
             return infinity(negative);
         }
         long upperLength = length + 1L;
-        // 上界可能比真实幅值多一位，保留 619 位才能保证 sticky 严格低于 guard。
+        // 上界可能比真实幅值多一位，须保留 619 位，确保粘滞位严格低于保护位。
         long dropped = Math.max(upperLength - 619, 0);
         int groups = value.format().bitWidth() / 64;
         int needed = (int) ((upperLength + 63) / 64);

@@ -11,8 +11,8 @@ import love.crysh.long2.binaries.internal.BinaryComparison;
 import static love.crysh.long2.binaries.binary1280.Binary1280Encoding.*;
 
 /**
- * Mutable 1280-bit binary floating-point value with a 160-byte big-endian encoding.
- * In-place operations retain this instance and its twenty value words.
+ * 可变的 1280 位二进制浮点数，原始编码为 160 字节大端序。
+ * 原地操作复用当前实例及其二十个数值分组。
  */
 public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>, BinaryMath {
     private static final long NAN_TOP = 0x7fff_fffc_0000_0000L;
@@ -141,7 +141,7 @@ public final class MutableBinary1280 implements MutableBinary<MutableBinary1280>
         return workspace(capacity, 0, 0);
     }
 
-    /** Grows scratch between stages, preserving only the range still needed. */
+    /** 在计算阶段之间扩展工作区，只保留后续仍需读取的区间。 */
     long[] workspace(int capacity, int liveOffset, int liveWords) {
         if (workspace == null || workspace.length < capacity) {
             long[] grown = new long[capacity];

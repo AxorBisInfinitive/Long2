@@ -120,7 +120,7 @@ final class Binary256Arithmetic {
         return multiplyFinite(value, other, negative);
     }
 
-    /** 接收有限非零输入；低零位转移到位权，不丢弃乘积中任何会影响舍入的 bit。 */
+    /** 接收有限非零输入；低零位转移到位权，乘积中任何会影响舍入的位均不丢弃。 */
     private static Binary256 multiplyFinite(Binary256 value, Binary256 other, boolean negative) {
         long atop = magnitudeWord(value, 3), btop = magnitudeWord(other, 3);
         int abits = bitLength(value.getRawLong(3), value.getRawLong(2), value.getRawLong(1), atop);
@@ -545,7 +545,7 @@ final class Binary256Arithmetic {
         return Integer.MIN_VALUE;
     }
 
-    /** 调用方保证值为有限非零数，次正规数按最高非零 bit 计算实际指数。 */
+    /** 调用方保证值为有限非零数；次正规数按最高非零位计算实际指数。 */
     private static int magnitudeExponent(Binary256 value) {
         int encoded = encodedExponent(value);
         if (encoded != 0) {

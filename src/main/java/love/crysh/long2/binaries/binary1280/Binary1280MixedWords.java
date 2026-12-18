@@ -18,7 +18,7 @@ final class Binary1280MixedWords {
         return -1;
     }
 
-    /** Writes the requested low columns, shifting at most one input by 1 to 63 bits. */
+    /** 写入所需的低位列；至多对一个输入移位，距离为 1 至 63 位。 */
     static void combine(long[] out, int count, Binary1280 a, long atop, MutableBinary1280 b, long btop,
             int aShift, int bShift, boolean adding, boolean aLarger) {
         long aPrevious = 0, bPrevious = 0, carry = 0;

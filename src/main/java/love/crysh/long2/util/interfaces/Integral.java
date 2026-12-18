@@ -16,7 +16,7 @@ import love.crysh.long2.util.annotations.RequiredStaticMethod;
  * 实例方法不修改接收对象或参数，返回整数的实例方法可以复用已有实例。
  *
  * <p>公开的 long 分组按大端序编号，索引 0 为最高组，{@code N-1} 为最低组。
- * bit 索引从最低有效位开始，索引 0 为最低位，{@code W-1} 为符号位。
+ * 位索引从最低有效位开始，索引 0 为最低位，{@code W-1} 为符号位。
  * 分组顺序不限定实现内部的存储方式。
  *
  * <p>{@code compareTo} 按有符号数值排序，小于、等于或大于参数时分别返回负数、零或正数。
@@ -28,9 +28,9 @@ import love.crysh.long2.util.annotations.RequiredStaticMethod;
  * 字段初始化值与静态方法体是契约占位，调用者应使用具体实现类的静态成员。
  * 实现类应提供非空的 {@code public static final} 常量字段及对应的 {@code public static} 方法，
  * 只有标有 {@link RequiredStaticField}、{@link RequiredStaticMethod} 或
- * {@link RequireExplicitOverride} 的成员构成 AP 契约，未标记的成员不要求实现类声明对应成员。
+ * {@link RequireExplicitOverride} 的成员构成注解处理器检查的契约，未标记的成员不要求实现类声明对应成员。
  * 声明类型中的本接口类型替换为实现类类型，标有 {@link PreserveContractType} 的参数保留完整声明类型。
- * AP 检查对应成员的声明和类型，不检查字段值、{@code final} 修饰符或方法的行为。
+ * 注解处理器检查对应成员的声明和类型，不检查字段值、{@code final} 修饰符或方法的行为。
  * 以下静态成员的数值、结果及异常约定均针对实现类的对应成员。
  *
  * @param <T> 实现类型自身，实例运算的整数参数和结果使用该类型
@@ -130,7 +130,7 @@ public interface Integral<T extends Integral<T>> extends Comparable<T> {
     /**
      * 从任意 Integral 实现的完整补码数值转换，来源位宽由 {@link #format()} 提供。
      * 扩宽时符号扩展，缩窄时保留低目标位宽；同类型转换可以复用来源实例。
-     * 不经过 primitive 浮点数或其他自定义数值类型。
+     * 不经过 Java 基本浮点类型或其他自定义数值类型。
      *
      * @throws NullPointerException 参数为 null
      */
@@ -142,7 +142,7 @@ public interface Integral<T extends Integral<T>> extends Comparable<T> {
     /**
      * 从任意 Binary 实现的精确源数值向零截断，越界时钳制到当前位宽的对应极值。
      * NaN 和正负零转为零，正负无穷分别转为最大值和最小值。
-     * 通过符号、有效数字分组和位权读取，不先转换为 primitive 浮点数或其他自定义数值类型。
+     * 通过符号、有效数字分组和位权读取，不先转换为 Java 基本浮点类型或其他自定义数值类型。
      *
      * @throws NullPointerException 参数为 null
      */
@@ -236,7 +236,7 @@ public interface Integral<T extends Integral<T>> extends Comparable<T> {
     @RequireExplicitOverride
     public boolean equals(Object obj);
 
-    /** 相等值必须返回相同的 hash，具体计算方式由实现类型决定。 */
+    /** 相等值必须返回相同的哈希值，具体计算方式由实现类型决定。 */
     @RequireExplicitOverride
     public int hashCode();
 
@@ -293,7 +293,7 @@ public interface Integral<T extends Integral<T>> extends Comparable<T> {
     public long getLong(int index);
 
     /**
-     * 返回指定 bit 是否为一，0 为最低有效位，{@code W-1} 为符号位。
+     * 返回指定二进制位是否为一，0 为最低有效位，{@code W-1} 为符号位。
      *
      * @throws IndexOutOfBoundsException 索引小于 0 或不小于 W
      */
@@ -306,6 +306,6 @@ public interface Integral<T extends Integral<T>> extends Comparable<T> {
      */
     public int bitLength();
 
-    /** 返回完整 W 位模式中值为一的 bit 数量，范围为 0 至 W，负一返回 W。 */
+    /** 返回完整 W 位模式中值为一的二进制位数量，范围为 0 至 W，负一返回 W。 */
     public int bitCount();
 }

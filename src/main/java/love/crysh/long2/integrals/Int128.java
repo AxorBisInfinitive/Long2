@@ -6,7 +6,7 @@ import love.crysh.long2.util.interfaces.Binary;
 import love.crysh.long2.util.interfaces.Integral;
 import love.crysh.long2.util.interfaces.IntegralMath;
 
-/** 位宽为 128-bit 的不可变有符号补码整数，以两个 long 保存完整位模式。 */
+/** 位宽为 128 位的不可变有符号补码整数，以两个 long 保存完整位模式。 */
 public final class Int128 implements Integral<Int128>, IntegralMath<Int128> {
     public static final Format FORMAT = new Format(128);
     public static final Int128 MAX_VALUE = new Int128(Long.MAX_VALUE, -1L);
@@ -285,7 +285,7 @@ public final class Int128 implements Integral<Int128>, IntegralMath<Int128> {
         return isZero() ? "0" : IntText.toDecimal(magnitude(), isNegative());
     }
 
-    /** 按十进制数值解析为 128-bit 整数，超出范围时回绕。 */
+    /** 按十进制数值解析为 128 位整数，超出范围时回绕。 */
     public static Int128 parseInt(String value) {
         return fromLowWords(IntText.parseDecimal(value, 2));
     }
@@ -300,7 +300,7 @@ public final class Int128 implements Integral<Int128>, IntegralMath<Int128> {
         return "0x%016x%016x".formatted(l0, l1);
     }
 
-    /** 将小写十六进制原始位模式解析为 128-bit 整数。 */
+    /** 将小写十六进制原始位模式解析为 128 位整数。 */
     public static Int128 parseHexInt(String value) {
         return fromLowWords(IntText.parseHex(value, 2));
     }

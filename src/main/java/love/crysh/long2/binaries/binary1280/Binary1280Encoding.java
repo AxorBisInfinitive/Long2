@@ -22,7 +22,7 @@ final class Binary1280Encoding {
         return value instanceof Binary1280 || value instanceof MutableBinary1280;
     }
 
-    /** Only called after an entry point verifies both supported concrete types. */
+    /** 仅在入口确认两个操作数均属于受支持的具体类型后调用。 */
     static long[] nativeMagnitude(Binary<?> value) {
         return value instanceof Binary1280 immutable ? magnitude(immutable) : magnitude((MutableBinary1280) value);
     }

@@ -216,7 +216,7 @@ public final class Binary256CompatibilityFixtures {
         return integer(width, value, null);
     }
 
-    /** reads 分别记录 testBit 与 bitCount 调用，取负后继续使用同一计数器。 */
+    /** {@code reads} 分别记录 {@code testBit} 与 {@code bitCount} 的调用次数，取负后继续使用同一计数器。 */
     static Integral<?> integer(int width, BigInteger value, int[] reads) {
         BigInteger modulus = ONE.shiftLeft(width);
         BigInteger raw = value.mod(modulus);

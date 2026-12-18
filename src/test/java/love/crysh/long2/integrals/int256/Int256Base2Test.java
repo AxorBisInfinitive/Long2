@@ -21,7 +21,7 @@ public class Int256Base2Test {
         assertEquals(1, Int256.of(-2L).bitLength());
         assertEquals(2, Int256.of(-3L).bitLength());
 
-        // 64-bit 边界
+        // 64 位边界。
         assertEquals(63, Int256.of(Long.MAX_VALUE).bitLength());
         assertEquals(63, Int256.of(Long.MIN_VALUE).bitLength());
         assertEquals(64,
@@ -41,7 +41,7 @@ public class Int256Base2Test {
         assertEquals(65,
                 Int256.of(-1L, -1L, -2L, 0L).bitLength());
 
-        // 256-bit 极值
+        // 256 位极值。
         assertEquals(255, Int256.MAX_VALUE.bitLength());
         assertEquals(255, Int256.MIN_VALUE.bitLength());
     }
@@ -54,7 +54,7 @@ public class Int256Base2Test {
         assertEquals(1, Int256.MIN_VALUE.bitCount());
         assertEquals(255, Int256.MAX_VALUE.bitCount());
 
-        // 单 bit
+        // 单个位。
         assertEquals(1, Int256.of(1L).bitCount());
         assertEquals(1,
                 Int256.of(0L, 0L, 1L, 0L).bitCount());
@@ -85,7 +85,7 @@ public class Int256Base2Test {
         assertEquals(123456789.0,
                 Int256.of(123456789L).toDouble());
 
-        // 53-bit 有效精度边界
+        // 53 位有效精度边界。
         assertEquals(9007199254740992.0,
                 Int256.of(9007199254740992L).toDouble());
 
@@ -119,14 +119,14 @@ public class Int256Base2Test {
         assertEquals(0x1.0p192,
                 Int256.of(1L, 0L, 0L, 0L).toDouble());
 
-        // 256-bit 极值
+        // 256 位极值。
         assertEquals(0x1.0p255,
                 Int256.MAX_VALUE.toDouble());
 
         assertEquals(-0x1.0p255,
                 Int256.MIN_VALUE.toDouble());
 
-        // 随机 256-bit 整数与标准高精度转换对比
+        // 对随机 256 位整数的转换结果与标准高精度结果进行比较。
         Random random = new Random(0x256D0B1EL);
         BigInteger modulus = BigInteger.ONE.shiftLeft(256);
 

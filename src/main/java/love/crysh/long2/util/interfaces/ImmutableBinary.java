@@ -8,7 +8,7 @@ import love.crysh.long2.util.annotations.RequiredStaticField;
  * <p>实例的数值和原始编码在构造后不变。继承的纯运算返回同一具体实现类型，
  * 因而结果同样不可变。此接口不添加可变操作。
  *
- * <p>九个数值常量是实现类必须直接声明的 AP 契约；接口字段仅为契约占位，
+ * <p>注解处理器要求实现类直接声明九个数值常量；接口字段仅为契约占位，
  * 调用者应使用具体实现类的对应常量。
  *
  * @param <T> 不可变实现类型自身
@@ -47,7 +47,7 @@ public interface ImmutableBinary<T extends ImmutableBinary<T>> extends Binary<T>
     @RequiredStaticField
     ImmutableBinary<?> NEGATIVE_INFINITY = null;
 
-    /** 正的 quiet NaN 常量，不规定 payload。 */
+    /** 符号位为零的静默 NaN 常量，不规定载荷。 */
     @RequiredStaticField
     ImmutableBinary<?> NaN = null;
 }

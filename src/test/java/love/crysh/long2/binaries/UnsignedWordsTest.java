@@ -424,7 +424,7 @@ class UnsignedWordsTest {
             ScaledRoot result = assertScaledRoot(new BigInteger(magnitudes[i], 16), 236, workspace);
             assertArrayEquals(Arrays.copyOf(words(expected), 4), result.remainder());
         }
-        // 65 位奇数根超出精确前缀捷径的范围，Newton 终止仍可能得到零余数。
+        // 65 位奇数根超出精确前缀捷径的范围，牛顿迭代终止时仍可能得到零余数。
         BigInteger wideSquare = BigInteger.ONE.shiftLeft(64).add(BigInteger.ONE).pow(2).shiftLeft(108);
         BigInteger prefix = wideSquare.shiftLeft(236).shiftRight(346);
         assertTrue(!prefix.sqrt().pow(2).equals(prefix));
@@ -596,7 +596,7 @@ class UnsignedWordsTest {
         assertDivisionInto(once, divisor);
 
         BigInteger wide = BigInteger.ONE.shiftLeft(191).add(BigInteger.ONE);
-        // The two high divisor words allow estimate 2; the low word forces an add-back to 1.
+        // 仅用除数的高两组可估得商为 2；计入低位分组后，须回加除数并将商校正为 1。
         assertDivisionInto(wide.shiftLeft(1).subtract(BigInteger.ONE), wide);
     }
 

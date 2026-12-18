@@ -78,7 +78,7 @@ final class Binary1280DecimalTransform {
         prime.transform(left, true);
         int inverseSize = prime.montgomery(prime.power(prime.encode(left.length), prime.modulus - 2));
         for (int i = 0; i < aDigits + bDigits - 1; i++) {
-            // 乘以普通表示的逆元，同时退出 Montgomery 表示。
+            // 乘以普通表示的逆元，同时退出蒙哥马利表示。
             left[i] = prime.multiply(left[i], inverseSize);
         }
     }
@@ -95,7 +95,7 @@ final class Binary1280DecimalTransform {
             if (delta < 0) {
                 delta += SECOND.modulus;
             }
-            // 第一模数的逆元已经以 Montgomery 表示保存。
+            // 第一模数的逆元已经以蒙哥马利表示保存。
             int multiplier = SECOND.multiply(delta, FIRST_INVERSE);
             long coefficient = first[i] + (long) FIRST.modulus * multiplier;
             long digit = coefficient + carry;

@@ -6,8 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Requires each concrete implementation to directly declare a public
- * instance method that overrides the annotated interface method.
+ * 要求每个具体实现类直接声明一个公开实例方法，覆盖带有此注解的接口方法。
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.CLASS)
